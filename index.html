@@ -9,8 +9,11 @@
     <script>
       // Set dark mode before first paint to avoid a flash.
       (function () {
-        var p = localStorage.getItem("theme");
-        if (p === "dark" || (!p && matchMedia("(prefers-color-scheme: dark)").matches)) document.documentElement.classList.add("dark");
+        var p = null;
+        try { p = localStorage.getItem("theme"); } catch (e) {}
+        var h = document.documentElement.dataset.theme;
+        var sys = h === "dark" || h === "light" ? h === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+        if (p === "dark" || (!p && sys)) document.documentElement.classList.add("dark");
       })();
     </script>
   </head>

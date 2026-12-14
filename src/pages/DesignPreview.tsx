@@ -175,7 +175,7 @@ export default function DesignPreview() {
                     <img src={editorBg} alt="" className="w-full rounded-sm" />
                     <div
                       className="absolute inset-x-[8%] top-[5%] rounded-[2px] border-2 border-accent text-center"
-                      style={{ fontSize: 26, fontWeight: 900, color: fill, WebkitTextStroke: `${stroke / 2}px #000`, paintOrder: "stroke", lineHeight: 1.1, padding: "4px 6px", textAlign: align }}
+                      style={{ fontSize: 22, fontWeight: 900, color: fill, WebkitTextStroke: `${stroke / 2}px #000`, paintOrder: "stroke", lineHeight: 1.1, padding: "4px 6px", textAlign: align }}
                     >
                       כשהקוד עובד בפעם הראשונה
                       <span className="absolute -start-1.5 top-1/2 size-3 -translate-y-1/2 rounded-full border-2 border-accent bg-white" />
@@ -183,7 +183,7 @@ export default function DesignPreview() {
                     </div>
                     <div
                       className="absolute inset-x-[8%] bottom-[5%] text-center"
-                      style={{ fontSize: 26, fontWeight: 900, color: "#fff", WebkitTextStroke: "2px #000", paintOrder: "stroke", lineHeight: 1.1 }}
+                      style={{ fontSize: 22, fontWeight: 900, color: "#fff", WebkitTextStroke: "2px #000", paintOrder: "stroke", lineHeight: 1.1 }}
                     >
                       בלי אף באג
                     </div>
