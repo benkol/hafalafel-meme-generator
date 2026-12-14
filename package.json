@@ -1,0 +1,46 @@
+{
+  "name": "falafel-memes",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc -b",
+    "deploy": "npm run build && wrangler deploy",
+    "cf-typegen": "wrangler types worker/worker-configuration.d.ts",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate:local": "wrangler d1 migrations apply falafel-memes --local",
+    "db:migrate:remote": "wrangler d1 migrations apply falafel-memes --remote",
+    "legacy:convert": "node scripts/migrate-legacy/convert.mjs",
+    "legacy:upload": "node scripts/migrate-legacy/upload.mjs",
+    "build:preview": "vite build -c vite.preview.config.ts"
+  },
+  "dependencies": {
+    "drizzle-orm": "^0.45.4",
+    "hono": "^5.0.3",
+    "lucide-react": "^1.91.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@aws-sdk/client-s3": "^3.1190.0",
+    "@cloudflare/vite-plugin": "^2.0.3",
+    "@cloudflare/workers-types": "^5.20261211.1",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "adm-zip": "^0.6.1",
+    "cf": "^1.1.0",
+    "drizzle-kit": "^0.31.11",
+    "sharp": "^0.35.6",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.3",
+    "vite-plugin-singlefile": "^2.3.4",
+    "wawoff2": "^2.0.1",
+    "wrangler": "^4.173.1"
+  }
+}

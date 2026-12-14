@@ -1,0 +1,85 @@
+/*
+  Studio design tokens.
+  Layer 1 (this file): raw values per theme, as CSS variables.
+  Layer 2 (index.css @theme): Tailwind names that point at these variables.
+  Components only ever use the Tailwind names (bg-surface, text-fg-muted, ...), never hex values.
+
+  Rules: the meme is the only colourful thing on screen. Blue = main action or selected.
+  Red = delete only. No shadows on cards; a 1px border instead.
+*/
+
+:root {
+  color-scheme: light;
+
+  /* surfaces */
+  --bg: #f6f6f7;            /* page */
+  --surface: #ffffff;       /* cards, panels, sheets */
+  --surface-2: #f0f0f2;     /* inputs, hover, segmented track */
+  --surface-3: #e7e7ea;     /* pressed */
+  --canvas-bg: #e9e9ec;     /* behind the meme canvas */
+  --border: #e3e3e6;
+  --border-strong: #cfcfd4;
+
+  /* text (contrast on --surface) */
+  --fg: #17171a;            /* 17.4:1 */
+  --fg-muted: #52525b;      /* 7.7:1 */
+  --fg-subtle: #6b6b73;     /* 5.3:1, captions only */
+
+  /* accent: blue */
+  --accent: #2563eb;        /* fills; white text 5.2:1 */
+  --accent-hover: #1d4ed8;
+  --accent-pressed: #1e40af;
+  --accent-fg: #ffffff;
+  --accent-soft: #eaf1fe;   /* selected chip / row */
+  --accent-text: #1d4ed8;   /* links, selected labels: 6.7:1 */
+
+  /* danger: delete only */
+  --danger: #dc2626;
+  --danger-hover: #b91c1c;
+  --danger-fg: #ffffff;
+  --danger-soft: #fdecec;
+  --danger-text: #b91c1c;
+
+  --success: #15803d;
+  --overlay: rgb(10 10 12 / 0.45);
+  --ring: #2563eb;
+  --checker-a: #ffffff;
+  --checker-b: #e6e6e9;
+  --elevation-overlay: 0 12px 32px rgb(10 10 12 / 0.14), 0 2px 6px rgb(10 10 12 / 0.08); /* sheets, dialogs, toasts only */
+}
+
+.dark {
+  color-scheme: dark;
+
+  --bg: #0c0c0e;
+  --surface: #151517;
+  --surface-2: #1d1d20;
+  --surface-3: #26262a;
+  --canvas-bg: #09090a;
+  --border: #29292e;
+  --border-strong: #3a3a40;
+
+  --fg: #f3f3f5;            /* 16.6:1 on surface */
+  --fg-muted: #a8a8b2;      /* 7.9:1 */
+  --fg-subtle: #8a8a94;     /* 5.3:1 */
+
+  --accent: #2f6fed;        /* white text 4.6:1 */
+  --accent-hover: #4580f0;
+  --accent-pressed: #2560d6;
+  --accent-fg: #ffffff;
+  --accent-soft: #16233d;
+  --accent-text: #7aa7f7;   /* 7.4:1 on surface */
+
+  --danger: #e5484d;
+  --danger-hover: #ec5d61;
+  --danger-fg: #ffffff;
+  --danger-soft: #2f1517;
+  --danger-text: #ff8a8d;
+
+  --success: #3fb96f;
+  --overlay: rgb(0 0 0 / 0.6);
+  --ring: #7aa7f7;
+  --checker-a: #2a2a2e;
+  --checker-b: #1d1d20;
+  --elevation-overlay: 0 12px 32px rgb(0 0 0 / 0.5), 0 0 0 1px var(--border);
+}
