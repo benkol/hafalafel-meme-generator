@@ -3,12 +3,12 @@
 // Safe to re-run: objects already in the bucket with the same size are skipped.
 //
 // Needs an R2 API token (Cloudflare dashboard → R2 → Manage API tokens → "Object Read & Write"):
-//   R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY   (put them in .env, never commit it)
+//   R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY (in .env, see .env.example)
 //
 // Usage:
 //   node --env-file=.env scripts/migrate-legacy/upload.mjs [--out legacy-out] [--media falafel-memes-media] [--private falafel-memes-private]
 // Then load the rows into D1:
-//   npx wrangler d1 execute falafel-memes --remote --file legacy-out/seed.sql
+//   npm run legacy:load-d1
 
 import fs from "node:fs";
 import path from "node:path";
