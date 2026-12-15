@@ -41,8 +41,9 @@ The exact `cf` command names can be checked with `npx cf cli search "<what you w
 
 1. Convert (runs locally, about 2 minutes, safe to re-run):
    ```
-   npm run legacy:convert -- --dump "..\Old meme generator\shimshia_memegen.sql" --src "..\Old meme generator\files"
+   npm run legacy:convert -- --dump "..\Old meme generator\shimshia_memegen.sql" --src "..\Old meme generator\files.zip"
    ```
+   Use the zip, not the unpacked folder: Windows merges file names that differ only in case (`.jpg` / `.JPG`), so the folder loses a few templates.
    Output goes to `legacy-out/` (ignored by git). Read `legacy-out/report.md` for everything skipped or flagged.
 2. Copy `.env.example` to `.env` and fill it in (R2 API token and a D1 Edit API token).
 3. Upload images and load the rows:
