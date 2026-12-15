@@ -21,7 +21,7 @@ export default defineConfig({
 			MEDIA_BASE_URL: bindings.text("https://media.hafalafel.com"),
 			DB: bindings.d1({
 				name: "falafel-memes",
-				id: "00000000-0000-4000-8000-000000000001",
+				id: "576011fe-2bc3-4971-8f7a-3b31eb3351a8",
 			}),
 			MEDIA: bindings.r2({
 				name: "falafel-memes-media",
