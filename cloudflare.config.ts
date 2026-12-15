@@ -15,10 +15,16 @@ export default defineConfig({
 			notFoundHandling: "single-page-application",
 			runWorkerFirst: [
 				"/api/*",
+				"/media/*",
+				"/t/*",
+				"/generator.php",
 			],
 		},
 		env: {
 			MEDIA_BASE_URL: bindings.text("https://media.hafalafel.com"),
+			// Signs the short-lived Impacta font tokens. Locally: put FONT_SECRET=... in .dev.vars.
+			FONT_SECRET: bindings.secret(),
+			ASSETS: bindings.assets(),
 			DB: bindings.d1({
 				name: "falafel-memes",
 				id: "576011fe-2bc3-4971-8f7a-3b31eb3351a8",

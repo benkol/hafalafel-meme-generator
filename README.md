@@ -6,8 +6,11 @@ Rebuild of g.hafalafel.com on Cloudflare's free plan: React + Vite + TypeScript 
 src/                 front end (React, Tailwind v4, RTL)
   styles/tokens.css  design tokens, light + dark
   ui/                shared components (Button, Chip, Segmented, SliderField, ColorField, Switch, TextField, Sheet, Toast, TemplateCard)
-  pages/DesignPreview.tsx   design system preview (what the app shows in phase 1)
-worker/index.ts      API (Hono) at /api/*
+  pages/             gallery (/), template page (/t/<slug>), design system preview (/design)
+  editor/            meme editor (/edit/<slug>, /edit for your own image), loaded only when opened
+  data/google-fonts.json   every Google Font with weights and Hebrew support (npm run fonts:google)
+worker/index.ts      API (Hono) at /api/*, images at /media/*, template page previews at /t/*
+worker/font.ts       protected Impacta delivery
 db/schema.ts         D1 schema (Drizzle); migrations/ is generated from it
 cloudflare.config.ts Worker, D1 and R2 bindings (Cloudflare's `cf` config)
 scripts/migrate-legacy/   one-time import of the old site
@@ -15,11 +18,23 @@ scripts/migrate-legacy/   one-time import of the old site
 
 ## Run locally
 
+Create `.dev.vars` (ignored by git) with one line: `FONT_SECRET=any-long-random-string`.
+
 ```
 npm install
-npm run db:migrate:local
 npm run dev
 ```
+
+The first time, fill the local database and buckets in a second terminal while `npm run dev` is running:
+
+```
+npm run db:seed:local                          # schema + the converted catalog from legacy-out/
+npm run db:seed:local -- --limit 200           # only the 200 most used templates (quicker)
+npm run db:seed:local -- --demo                # 8 sample templates, no legacy-out needed
+npm run db:seed:local -- --font <impacta file> # also put Impacta into the LOCAL private bucket
+```
+
+It uses the dev server's Local Explorer API, so it never touches the real Cloudflare account. On localhost, images are served from the local bucket at `/media`.
 
 `npm run build:preview` writes the design preview as one HTML file to `dist-preview/index.html`.
 
@@ -36,6 +51,11 @@ npm run db:migrate
 ```
 
 The exact `cf` command names can be checked with `npx cf cli search "<what you want to do>"`.
+
+## Before the first deploy
+
+- Font token secret: `npx cf workers secrets update` (name `FONT_SECRET`, a long random value). Without it the editor falls back to Heebo instead of Impacta.
+- Images: attach `media.hafalafel.com` to the `falafel-memes-media` bucket, and add a CORS rule on that bucket allowing `GET` from `https://g.hafalafel.com`. The editor loads templates with CORS so the finished meme can be exported; without the rule, download and share fail. Until the domain is attached you can set `MEDIA_BASE_URL` to `/media` in `cloudflare.config.ts` so the Worker serves images (this counts against the 100,000 requests a day).
 
 ## Import the old site
 
