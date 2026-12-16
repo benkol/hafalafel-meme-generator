@@ -21,15 +21,15 @@ export default defineConfig({
 			],
 		},
 		env: {
-			MEDIA_BASE_URL: bindings.text("https://media.hafalafel.com"),
+			MEDIA_BASE_URL: bindings.text("/media"),
 			// Signs the short-lived Impacta font tokens. Locally: put FONT_SECRET=... in .dev.vars.
 			FONT_SECRET: bindings.secret(),
 			ASSETS: bindings.assets(),
 			// Admin sign-in (Cloudflare Access). Fill these in after creating the Access application; see README.
 			ACCESS_TEAM_DOMAIN: bindings.text(""),
 			ACCESS_AUD: bindings.text(""),
-			// Turnstile on the suggestion forms. This is Cloudflare's public test key until the real one is created.
-			TURNSTILE_SITE_KEY: bindings.text("1x00000000000000000000AA"),
+			// Turnstile on the suggestion forms. The site key is public.
+			TURNSTILE_SITE_KEY: bindings.text("0x4AAAAAAGzG_vO1ypLaqiFl"),
 			TURNSTILE_SECRET: bindings.secret(),
 			DB: bindings.d1({
 				name: "falafel-memes",
