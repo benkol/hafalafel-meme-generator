@@ -41,6 +41,7 @@ export async function templateMetaPage(c: Context<App>) {
   ].join("");
 
   const res = new HTMLRewriter()
+    .on("meta[data-default]", { element: (el) => void el.remove() })
     .on("title", { element: (el) => void el.setInnerContent(title) })
     .on("head", { element: (el) => void el.append(tags, { html: true }) })
     .transform(shell);
