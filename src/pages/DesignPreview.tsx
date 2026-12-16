@@ -16,6 +16,7 @@ import { TemplateCard } from "../ui/TemplateCard";
 import { useTheme, type ThemePref } from "../lib/theme";
 import { cx } from "../lib/cx";
 
+import logo from "../assets/logo.svg";
 import t3 from "./preview-assets/t3.webp";
 import t8 from "./preview-assets/t8.webp";
 import t19 from "./preview-assets/t19.webp";
@@ -89,9 +90,7 @@ export default function DesignPreview() {
       <header className="sticky top-0 z-10 border-b border-border bg-surface/90 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4">
           <div className="flex items-center gap-2.5">
-            <div className="grid size-9 place-items-center rounded-md bg-fg text-bg">
-              <Smile className="size-5" aria-hidden />
-            </div>
+            <img src={logo} alt="" width={44} height={44} className="size-11 shrink-0" />
             <div className="leading-tight">
               <div className="font-semibold">מחולל הממים של הפלאפל</div>
               <div className="text-sm text-fg-subtle">מערכת עיצוב · תצוגה מקדימה</div>
