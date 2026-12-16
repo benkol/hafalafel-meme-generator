@@ -1,15 +1,14 @@
 import type { ReactNode } from "react";
-import { Moon, Smile, Sun, SunMoon } from "lucide-react";
+import { Moon, Sun, SunMoon } from "lucide-react";
 import { Segmented } from "../ui/Segmented";
 import { useTheme, type ThemePref } from "../lib/theme";
 import { linkClick } from "../lib/router";
+import logo from "../assets/logo.svg";
 
 export function Logo() {
   return (
     <a href="/" onClick={linkClick} className="flex min-h-11 items-center gap-2.5 rounded-md">
-      <span className="grid size-9 place-items-center rounded-md bg-fg text-bg">
-        <Smile className="size-5" aria-hidden />
-      </span>
+      <img src={logo} alt="" width={44} height={44} className="size-11 shrink-0" />
       <span className="font-semibold leading-tight max-sm:hidden">מחולל הממים של הפלאפל</span>
       <span className="font-semibold leading-tight sm:hidden">מחולל הממים</span>
     </a>
