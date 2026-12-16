@@ -443,6 +443,7 @@ export default function Editor({ slug }: { slug?: string }) {
         title="מדבקה משלכם"
       />
       <BgRemoveSheet
+        allowSuggest
         blob={stickerBlob}
         onClose={() => setStickerBlob(null)}
         onDone={(url) => {

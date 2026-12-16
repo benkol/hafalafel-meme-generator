@@ -29,6 +29,8 @@ export type Route =
   | { name: "template"; slug: string }
   | { name: "edit"; slug?: string }
   | { name: "design" }
+  | { name: "submit" }
+  | { name: "admin"; path: string }
   | { name: "notfound" };
 
 export function matchRoute(path: string): Route {
@@ -36,6 +38,8 @@ export function matchRoute(path: string): Route {
   if (p === "/") return { name: "home" };
   if (p === "/design") return { name: "design" };
   if (p === "/edit") return { name: "edit" };
+  if (p === "/submit") return { name: "submit" };
+  if (p === "/admin" || p.startsWith("/admin/")) return { name: "admin", path: p.slice("/admin".length) || "/" };
   let m = p.match(/^\/t\/([^/]+)$/);
   if (m) return { name: "template", slug: decodeURIComponent(m[1]) };
   m = p.match(/^\/edit\/([^/]+)$/);

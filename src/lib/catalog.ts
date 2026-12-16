@@ -14,6 +14,7 @@ export type Template = {
   w: number;
   h: number;
   opens: number | null;
+  aliases?: string | null;
 };
 
 export type Catalog = { mediaBase: string; templates: Template[]; bySlug: Map<string, Template>; byId: Map<number, Template> };
@@ -27,7 +28,7 @@ export function loadCatalog(): Promise<Catalog> {
       return r.json() as Promise<{ mediaBase: string; templates: Template[] }>;
     })
     .then((d) => {
-      for (const t of d.templates) (t as Template & { _s: string })._s = normalize([t.he, t.en, t.desc, t.slug].join(" "));
+      for (const t of d.templates) (t as Template & { _s: string })._s = normalize([t.he, t.en, t.desc, t.slug, t.aliases].join(" "));
       return {
         ...d,
         mediaBase: d.mediaBase.replace(/\/$/, ""),
@@ -60,7 +61,9 @@ export function useCatalog() {
 
 export const titleOf = (t: Template) => t.he || t.en || t.slug;
 export const fullUrl = (c: Catalog, t: Template) => `${c.mediaBase}/${t.key}`;
-export const thumbUrl = (c: Catalog, t: Template) => `${c.mediaBase}/${t.key.replace(/full\.webp$/, "thumb.webp")}`;
+/** templates/1/full.webp -> templates/1/thumb.webp (also full-<version>.webp after an image is replaced). */
+export const thumbKey = (key: string) => key.replace(/full(-\w+)?\.webp$/, "thumb$1.webp");
+export const thumbUrl = (c: Catalog, t: Template) => `${c.mediaBase}/${thumbKey(t.key)}`;
 
 // Hebrew-aware normalisation: lower case, no niqqud or geresh/quotes, final letters folded.
 const FINALS: Record<string, string> = { ך: "כ", ם: "מ", ן: "נ", ף: "פ", ץ: "צ" };

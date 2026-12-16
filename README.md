@@ -6,11 +6,14 @@ Rebuild of g.hafalafel.com on Cloudflare's free plan: React + Vite + TypeScript 
 src/                 front end (React, Tailwind v4, RTL)
   styles/tokens.css  design tokens, light + dark
   ui/                shared components (Button, Chip, Segmented, SliderField, ColorField, Switch, TextField, Sheet, Toast, TemplateCard)
-  pages/             gallery (/), template page (/t/<slug>), design system preview (/design)
+  pages/             gallery (/), template page (/t/<slug>), suggest a template (/submit), design system preview (/design)
+  admin/             admin panel (/admin): moderation queue, templates, stickers, fonts
   editor/            meme editor (/edit/<slug>, /edit for your own image), loaded only when opened
   data/google-fonts.json   every Google Font with weights and Hebrew support (npm run fonts:google)
 worker/index.ts      API (Hono) at /api/*, images at /media/*, template page previews at /t/*
 worker/font.ts       protected Impacta delivery
+worker/submit.ts     public suggestions (templates, stickers) into the moderation queue
+worker/admin.ts      admin API at /api/admin/*, checked by worker/access.ts (Cloudflare Access)
 db/schema.ts         D1 schema (Drizzle); migrations/ is generated from it
 cloudflare.config.ts Worker, D1 and R2 bindings (Cloudflare's `cf` config)
 scripts/migrate-legacy/   one-time import of the old site
@@ -18,7 +21,14 @@ scripts/migrate-legacy/   one-time import of the old site
 
 ## Run locally
 
-Create `.dev.vars` (ignored by git) with one line: `FONT_SECRET=any-long-random-string`.
+Create `.dev.vars` (ignored by git) with these two lines:
+
+```
+FONT_SECRET=any-long-random-string
+TURNSTILE_SECRET=dev-skip
+```
+
+`dev-skip` turns the anti-spam check off, on localhost only. The admin panel at http://localhost:5173/admin opens without signing in locally; on the real site it sits behind Cloudflare Access.
 
 ```
 npm install
@@ -54,7 +64,9 @@ The exact `cf` command names can be checked with `npx cf cli search "<what you w
 
 ## Before the first deploy
 
-- Font token secret: `npx cf workers secrets update` (name `FONT_SECRET`, a long random value). Without it the editor falls back to Heebo instead of Impacta.
+- Font token secret: `npx cf workers secrets update FONT_SECRET --worker falafel-memes --text <long random value>` (run after the first deploy). Without it the editor falls back to Heebo instead of Impacta. The same secret also salts the IP hashes used for rate limits.
+- Turnstile (anti-spam on the suggestion forms): in the Cloudflare dashboard, Turnstile → Add widget, hostname `g.hafalafel.com`. Put the site key in `cloudflare.config.ts` (`TURNSTILE_SITE_KEY`, it is public) and the secret key with `npx cf workers secrets update TURNSTILE_SECRET --worker falafel-memes --text <secret key>`. Until then suggestions are refused.
+- Admin sign-in (Cloudflare Access, free up to 50 users): Zero Trust → Access → Applications → Add a self-hosted application for `g.hafalafel.com` with two paths, `/admin` and `/api/admin`. Add a policy "Allow" with your email address (that list is the list of admins). Then copy the application's **AUD tag** into `ACCESS_AUD` and your team domain (`<team>.cloudflareaccess.com`) into `ACCESS_TEAM_DOMAIN` in `cloudflare.config.ts`, and deploy. The Worker checks Access's signed token on every admin request, so the admin API can't be reached around Access.
 - Images: attach `media.hafalafel.com` to the `falafel-memes-media` bucket, and add a CORS rule on that bucket allowing `GET` from `https://g.hafalafel.com`. The editor loads templates with CORS so the finished meme can be exported; without the rule, download and share fail. Until the domain is attached you can set `MEDIA_BASE_URL` to `/media` in `cloudflare.config.ts` so the Worker serves images (this counts against the 100,000 requests a day).
 
 ## Import the old site

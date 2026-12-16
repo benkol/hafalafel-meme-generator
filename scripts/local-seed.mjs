@@ -106,12 +106,24 @@ if (!args.demo && fs.existsSync(path.join(legacy, "seed.sql"))) {
     [39, "philosoraptor", "פילוסורפטור", "Philosoraptor", "il"],
     [20, "good-guy-greg", "גרג בחור טוב", "Good Guy Greg", "il"],
   ];
-  const rows = demo.map(
-    ([id, slug, he, en, origin], i) =>
-      `(${id},'${slug}','${he.replace(/'/g, "''")}','${en}',NULL,'https://knowyourmeme.com/','${origin}','published',0,'templates/${id}/full.webp',400,400,${id},unixepoch(),unixepoch(),unixepoch())`,
-  );
+  // Same image hash as the migration, so the duplicate warning in the admin panel can be tried locally.
+  const { default: sharp } = await import("sharp");
+  const dhash = async (file) => {
+    const px = await sharp(file).greyscale().resize(9, 8, { fit: "fill" }).raw().toBuffer();
+    let bits = 0n;
+    for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) bits = (bits << 1n) | (px[y * 9 + x] > px[y * 9 + x + 1] ? 1n : 0n);
+    return bits.toString(16).padStart(16, "0");
+  };
+  const rows = [];
+  for (const [id, slug, he, en, origin] of demo) {
+    const file = path.join(dir, `t${id}.webp`);
+    const { width, height } = await sharp(file).metadata();
+    rows.push(
+      `(${id},'${slug}','${he.replace(/'/g, "''")}','${en}',NULL,'https://knowyourmeme.com/','${origin}','published',0,'templates/${id}/full.webp',${width},${height},'${await dhash(file)}',${id},unixepoch(),unixepoch(),unixepoch())`,
+    );
+  }
   await sql([
-    `INSERT OR REPLACE INTO templates (id,slug,title_he,title_en,description_he,info_url,origin,status,is_featured,image_key,width,height,legacy_id,created_at,updated_at,published_at) VALUES ${rows.join(",")}`,
+    `INSERT OR REPLACE INTO templates (id,slug,title_he,title_en,description_he,info_url,origin,status,is_featured,image_key,width,height,phash,legacy_id,created_at,updated_at,published_at) VALUES ${rows.join(",")}`,
     `INSERT OR REPLACE INTO template_stats (template_id, opens_total) VALUES ${demo.map(([id], i) => `(${id},${1000 - i * 100})`).join(",")}`,
     `INSERT INTO fonts (source,family,label_he,weights,supports_hebrew,file_key,credit_name,credit_url,is_default,is_pinned,sort_order,is_active) VALUES
       ('google','Alef','אלף','[400,700]',1,NULL,'הגילדה','https://fonts.google.com/specimen/Alef',0,1,1,1),
