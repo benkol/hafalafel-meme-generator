@@ -1,10 +1,12 @@
 import { Hono } from "hono";
 import { drizzle } from "drizzle-orm/d1";
-import { and, desc, eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import * as schema from "../db/schema";
 import { fontRoutes } from "./font";
 import { templateMetaPage, legacyRedirect } from "./pages";
 import { fetchImage } from "./fetch-image";
+import { submitRoutes } from "./submit";
+import { adminRoutes } from "./admin";
 
 export type Env = {
   DB: D1Database;
@@ -15,9 +17,15 @@ export type Env = {
   MEDIA_BASE_URL: string;
   /** Secret for Impacta font tokens. Set with the cf CLI as a secret; locally in .dev.vars. */
   FONT_SECRET?: string;
+  /** Cloudflare Access team domain, e.g. "hafalafel.cloudflareaccess.com", and the Access application's AUD tag. */
+  ACCESS_TEAM_DOMAIN?: string;
+  ACCESS_AUD?: string;
+  /** Turnstile (anti-spam on the suggestion forms). The site key is public; the secret is a Worker secret. */
+  TURNSTILE_SITE_KEY?: string;
+  TURNSTILE_SECRET?: string;
 };
 
-export type App = { Bindings: Env };
+export type App = { Bindings: Env; Variables: { adminEmail?: string } };
 
 const app = new Hono<App>();
 
@@ -33,28 +41,16 @@ api.get("/health", async (c) => {
 
 // Published catalog: one cached JSON file the browser searches locally.
 api.get("/catalog", async (c) => {
-  const db = drizzle(c.env.DB, { schema });
-  const rows = await db
-    .select({
-      id: schema.templates.id,
-      slug: schema.templates.slug,
-      he: schema.templates.titleHe,
-      en: schema.templates.titleEn,
-      desc: schema.templates.descriptionHe,
-      info: schema.templates.infoUrl,
-      origin: schema.templates.origin,
-      featured: schema.templates.isFeatured,
-      key: schema.templates.imageKey,
-      w: schema.templates.width,
-      h: schema.templates.height,
-      opens: schema.templateStats.opensTotal,
-    })
-    .from(schema.templates)
-    .leftJoin(schema.templateStats, eq(schema.templateStats.templateId, schema.templates.id))
-    .where(eq(schema.templates.status, "published"))
-    .orderBy(desc(schema.templateStats.opensTotal));
+  const { results } = await c.env.DB.prepare(
+    `select t.id, t.slug, t.title_he as he, t.title_en as en, t.description_he as desc, t.info_url as info, t.origin,
+            t.is_featured = 1 as featured, t.image_key as key, t.width as w, t.height as h, s.opens_total as opens,
+            (select group_concat(alias, ' ') from template_aliases a where a.template_id = t.id) as aliases
+     from templates t left join template_stats s on s.template_id = t.id
+     where t.status = 'published'
+     order by s.opens_total desc`,
+  ).all();
   c.header("Cache-Control", "public, max-age=60, s-maxage=600");
-  return c.json({ mediaBase: mediaBase(c.env, c.req.url), templates: rows });
+  return c.json({ mediaBase: mediaBase(c.env, c.req.url), templates: results });
 });
 
 api.get("/stickers", async (c) => {
@@ -120,7 +116,13 @@ api.post("/track", async (c) => {
   return c.body(null, 204);
 });
 
+// Locally, TURNSTILE_SECRET=dev-skip in .dev.vars turns the anti-spam widget off.
+api.get("/config", (c) =>
+  c.json({ turnstileSiteKey: c.env.TURNSTILE_SECRET === "dev-skip" ? "" : c.env.TURNSTILE_SITE_KEY || "" }),
+);
 api.get("/fetch-image", fetchImage);
+api.route("/submit", submitRoutes);
+api.route("/admin", adminRoutes);
 api.route("/font", fontRoutes);
 api.notFound((c) => c.json({ error: "not_found" }, 404));
 app.route("/api", api);
@@ -128,11 +130,11 @@ app.route("/api", api);
 // Public images through the Worker. Used locally and until media.hafalafel.com is attached to the bucket.
 app.get("/media/*", async (c) => {
   const key = decodeURIComponent(c.req.path.slice("/media/".length));
-  if (!/^(templates\/\d+\/(full|thumb)\.webp|stickers\/\d+\.webp)$/.test(key)) return c.notFound();
+  if (!/^(templates\/\d+\/(full|thumb)(-[a-z0-9]+)?\.webp|stickers\/\d+(-[a-z0-9]+)?\.webp)$/.test(key)) return c.notFound();
   const obj = await c.env.MEDIA.get(key);
   if (!obj) return c.notFound();
   return new Response(obj.body, {
-    headers: { "Content-Type": "image/webp", "Cache-Control": "public, max-age=31536000, immutable", ETag: obj.httpEtag },
+    headers: { "Content-Type": obj.httpMetadata?.contentType ?? "image/webp", "Cache-Control": "public, max-age=31536000, immutable", ETag: obj.httpEtag },
   });
 });
 

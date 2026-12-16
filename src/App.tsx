@@ -8,6 +8,8 @@ import NotFound from "./pages/NotFound";
 // The editor (Fabric, fonts list) loads only when it opens.
 const Editor = lazy(() => import("./editor/Editor"));
 const DesignPreview = lazy(() => import("./pages/DesignPreview"));
+const SubmitTemplate = lazy(() => import("./pages/SubmitTemplate"));
+const AdminApp = lazy(() => import("./admin/AdminApp"));
 
 export default function App() {
   const route = matchRoute(useLocation());
@@ -18,6 +20,8 @@ export default function App() {
         {route.name === "template" && <TemplatePage key={route.slug} slug={route.slug} />}
         {route.name === "edit" && <Editor key={route.slug ?? "own"} slug={route.slug} />}
         {route.name === "design" && <DesignPreview />}
+        {route.name === "submit" && <SubmitTemplate />}
+        {route.name === "admin" && <AdminApp path={route.path} />}
         {route.name === "notfound" && <NotFound />}
       </Suspense>
     </ToastProvider>

@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Plus, RefreshCw, Search, X } from "lucide-react";
+import { Lightbulb, Plus, RefreshCw, Search, X } from "lucide-react";
 import { AppHeader } from "../components/AppHeader";
 import { ImageSourceSheet } from "../components/ImageSourceSheet";
 import { Chip } from "../ui/Chip";
@@ -105,7 +105,16 @@ export default function Home() {
 
   return (
     <div className="min-h-dvh bg-bg">
-      <AppHeader />
+      <AppHeader>
+        <a
+          href="/submit"
+          onClick={linkClick}
+          className="inline-flex h-11 items-center gap-2 rounded-md px-3 text-sm font-medium text-fg-muted hover:bg-surface-2 hover:text-fg"
+        >
+          <Lightbulb className="size-5" aria-hidden />
+          <span className="max-sm:sr-only">הצעת תבנית</span>
+        </a>
+      </AppHeader>
       <div className="sticky top-16 z-10 border-b border-border bg-surface/95 backdrop-blur">
         <div className="mx-auto max-w-7xl px-4 pt-3 pb-2">
           <div className="flex h-12 items-center gap-2 rounded-md border border-border bg-surface-2 ps-3 transition-colors focus-within:border-accent focus-within:bg-surface">

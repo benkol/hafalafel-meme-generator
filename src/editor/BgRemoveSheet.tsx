@@ -7,11 +7,32 @@ import { Switch } from "../ui/Switch";
 import { detectBackground, hasTransparency, removeBackground, type RGB } from "./bgremove";
 import { canvasToBlob, toCanvas } from "./image-prep";
 import { cx } from "../lib/cx";
+import { TextField } from "../ui/TextField";
+import { Turnstile } from "../components/Turnstile";
+import { useToast } from "../ui/Toast";
+import { prepareSticker } from "../lib/imageproc";
 
 const hex = (c: RGB) => `#${c.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
 
 /** Shows a user's sticker on a checkerboard with its background removed, and lets them adjust it. */
-export function BgRemoveSheet({ blob, onClose, onDone }: { blob: Blob | null; onClose: () => void; onDone: (url: string) => void }) {
+export function BgRemoveSheet({
+  blob,
+  onClose,
+  onDone,
+  allowSuggest,
+  doneLabel = "הוספה למם",
+}: {
+  blob: Blob | null;
+  onClose: () => void;
+  onDone: (url: string, blob: Blob) => void;
+  /** Show "suggest this sticker for the gallery" (editor only). */
+  allowSuggest?: boolean;
+  doneLabel?: string;
+}) {
+  const toast = useToast();
+  const [suggest, setSuggest] = useState(false);
+  const [name, setName] = useState("");
+  const [token, setToken] = useState("");
   const preview = useRef<HTMLCanvasElement>(null);
   const [src, setSrc] = useState<ImageData | null>(null);
   const [detected, setDetected] = useState<RGB>([255, 255, 255]);
@@ -62,9 +83,15 @@ export function BgRemoveSheet({ blob, onClose, onDone }: { blob: Blob | null; on
 
   const done = async () => {
     if (!preview.current) return;
+    if (suggest && !token) return toast("השלימו את בדיקת האבטחה כדי להציע את המדבקה", "error");
     setBusy(true);
     try {
-      onDone(URL.createObjectURL(await canvasToBlob(preview.current)));
+      const out = await canvasToBlob(preview.current);
+      onDone(URL.createObjectURL(out), out);
+      if (suggest) sendSuggestion(out, name, token).then((ok) => toast(ok ? "תודה! המדבקה נשלחה לבדיקה" : "שליחת ההצעה נכשלה", ok ? "success" : "error"));
+      setSuggest(false);
+      setName("");
+      setToken("");
     } finally {
       setBusy(false);
     }
@@ -78,7 +105,7 @@ export function BgRemoveSheet({ blob, onClose, onDone }: { blob: Blob | null; on
       footer={
         <>
           <Button variant="primary" block onClick={done} disabled={!src || busy}>
-            הוספה למם
+            {doneLabel}
           </Button>
           <Button onClick={onClose}>ביטול</Button>
         </>
@@ -111,7 +138,34 @@ export function BgRemoveSheet({ blob, onClose, onDone }: { blob: Blob | null; on
             </div>
           </>
         )}
+        {allowSuggest && (
+          <div className="flex flex-col gap-3 border-t border-border pt-4">
+            <Switch label="להציע את המדבקה לגלריה" hint="אחרי בדיקה היא תופיע לכולם" checked={suggest} onChange={setSuggest} />
+            {suggest && (
+              <>
+                <TextField label="שם המדבקה (לא חובה)" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} />
+                <Turnstile onToken={setToken} />
+              </>
+            )}
+          </div>
+        )}
       </div>
     </Sheet>
   );
+}
+
+async function sendSuggestion(png: Blob, name: string, token: string) {
+  try {
+    const { file, w, h } = await prepareSticker(png);
+    const body = new FormData();
+    body.append("file", file, "sticker.webp");
+    body.append("w", String(w));
+    body.append("h", String(h));
+    body.append("name", name);
+    body.append("token", token);
+    const r = await fetch("/api/submit/sticker", { method: "POST", body });
+    return r.ok;
+  } catch {
+    return false;
+  }
 }
