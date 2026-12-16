@@ -12,12 +12,15 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate:local": "node scripts/d1-migrate.mjs --local",
     "db:migrate": "node scripts/d1-migrate.mjs",
+    "db:seed:local": "node scripts/local-seed.mjs",
     "legacy:convert": "node scripts/migrate-legacy/convert.mjs",
     "legacy:upload": "node --env-file=.env scripts/migrate-legacy/upload.mjs",
-    "legacy:load-d1": "node --env-file=.env scripts/migrate-legacy/load-d1.mjs"
+    "legacy:load-d1": "node --env-file=.env scripts/migrate-legacy/load-d1.mjs",
+    "fonts:google": "node scripts/fonts/build-google-fonts.mjs"
   },
   "dependencies": {
     "drizzle-orm": "^0.45.4",
+    "fabric": "^7.4.0",
     "hono": "^5.0.3",
     "lucide-react": "^1.91.0",
     "react": "^19.3.1",

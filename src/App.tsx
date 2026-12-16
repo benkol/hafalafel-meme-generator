@@ -1,11 +1,25 @@
+import { lazy, Suspense } from "react";
 import { ToastProvider } from "./ui/Toast";
-import DesignPreview from "./pages/DesignPreview";
+import { matchRoute, useLocation } from "./lib/router";
+import Home from "./pages/Home";
+import TemplatePage from "./pages/TemplatePage";
+import NotFound from "./pages/NotFound";
 
-// Phase 1: the app shows the design system preview. Real routes (/, /t/:slug, /edit, /admin) arrive in phase 2.
+// The editor (Fabric, fonts list) loads only when it opens.
+const Editor = lazy(() => import("./editor/Editor"));
+const DesignPreview = lazy(() => import("./pages/DesignPreview"));
+
 export default function App() {
+  const route = matchRoute(useLocation());
   return (
     <ToastProvider>
-      <DesignPreview />
+      <Suspense fallback={<div className="min-h-dvh bg-bg" aria-busy />}>
+        {route.name === "home" && <Home />}
+        {route.name === "template" && <TemplatePage key={route.slug} slug={route.slug} />}
+        {route.name === "edit" && <Editor key={route.slug ?? "own"} slug={route.slug} />}
+        {route.name === "design" && <DesignPreview />}
+        {route.name === "notfound" && <NotFound />}
+      </Suspense>
     </ToastProvider>
   );
 }

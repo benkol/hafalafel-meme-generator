@@ -1,3 +1,4 @@
+import type { MouseEvent } from "react";
 import { Heart } from "lucide-react";
 import { cx } from "../lib/cx";
 
@@ -8,18 +9,23 @@ export function TemplateCard({
   title,
   favourite,
   onFavourite,
+  onClick,
+  eager,
 }: {
   href: string;
   thumb: string;
   title: string;
   favourite?: boolean;
   onFavourite?: () => void;
+  onClick?: (e: MouseEvent<HTMLAnchorElement>) => void;
+  /** Load the thumbnail right away (first row), instead of lazily. */
+  eager?: boolean;
 }) {
   return (
     <div className="group relative overflow-hidden rounded-lg border border-border bg-surface transition-colors hover:border-border-strong">
-      <a href={href} className="block focus-visible:outline-offset-[-2px]">
+      <a href={href} onClick={onClick} className="block focus-visible:outline-offset-[-2px]">
         <div className="aspect-square bg-surface-2">
-          <img src={thumb} alt="" loading="lazy" decoding="async" className="size-full object-cover" />
+          <img src={thumb} alt="" loading={eager ? "eager" : "lazy"} decoding="async" className="size-full object-cover" />
         </div>
         <div className="truncate px-2.5 py-2 text-sm font-medium" title={title}>
           {title}
