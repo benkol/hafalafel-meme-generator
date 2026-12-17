@@ -7,6 +7,7 @@ import { templateMetaPage, legacyRedirect, sitemap, robots } from "./pages";
 import { fetchImage } from "./fetch-image";
 import { submitRoutes } from "./submit";
 import { adminRoutes } from "./admin";
+import { shareRoutes, sharedMemePage } from "./share";
 import { getMerges, mergedTarget } from "./merges";
 
 export type Env = {
@@ -127,6 +128,7 @@ api.get("/config", (c) =>
 );
 api.get("/fetch-image", fetchImage);
 api.route("/submit", submitRoutes);
+api.route("/share", shareRoutes);
 api.route("/admin", adminRoutes);
 api.route("/font", fontRoutes);
 api.notFound((c) => c.json({ error: "not_found" }, 404));
@@ -135,7 +137,7 @@ app.route("/api", api);
 // Public images through the Worker. Used locally and until media.hafalafel.com is attached to the bucket.
 app.get("/media/*", async (c) => {
   const key = decodeURIComponent(c.req.path.slice("/media/".length));
-  if (!/^(templates\/\d+\/(full|thumb)(-[a-z0-9]+)?\.webp|stickers\/\d+(-[a-z0-9]+)?\.webp)$/.test(key)) return c.notFound();
+  if (!/^(templates\/\d+\/(full|thumb)(-[a-z0-9]+)?\.webp|stickers\/\d+(-[a-z0-9]+)?\.webp|shared\/[A-Za-z0-9]{7}(-og)?\.(jpg|png|webp))$/.test(key)) return c.notFound();
   const obj = await c.env.MEDIA.get(key);
   if (!obj) return c.notFound();
   return new Response(obj.body, {
@@ -145,6 +147,8 @@ app.get("/media/*", async (c) => {
 
 // Template pages get a real title and WhatsApp/Google preview; the React app takes over in the browser.
 app.get("/t/:slug", templateMetaPage);
+// Stored share links: the meme with a WhatsApp/Facebook preview.
+app.get("/m/:code", sharedMemePage);
 // Old links: generator.php?image=<old file name>
 app.get("/generator.php", legacyRedirect);
 // Search engines: list of all template pages.

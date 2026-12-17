@@ -18,6 +18,7 @@ export default defineConfig({
 				"/api/*",
 				"/media/*",
 				"/t/*",
+				"/m/*",
 				"/generator.php",
 				"/sitemap.xml",
 				"/robots.txt",

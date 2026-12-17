@@ -394,6 +394,11 @@ export class MemeCanvas {
 
   // ----- history -----
 
+  /** The whole visible state as a string; equal strings mean the same meme. */
+  stateKey() {
+    return this.snapshot();
+  }
+
   private snapshot() {
     return JSON.stringify({ band: this.band, imgW: this.imgW, imgH: this.imgH, fc: this.fc.toObject(EXTRA) });
   }

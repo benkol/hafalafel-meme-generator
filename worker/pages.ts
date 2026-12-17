@@ -5,7 +5,7 @@ import { mergedTarget } from "./merges";
 
 type Row = { slug: string; title_he: string | null; title_en: string | null; description_he: string | null; image_key: string; width: number; height: number };
 
-const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+export const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 const mediaUrl = (c: Context<App>, key: string) => {
   const base = mediaBase(c.env, c.req.url).replace(/\/$/, "");
