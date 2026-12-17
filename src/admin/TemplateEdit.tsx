@@ -21,6 +21,7 @@ type Detail = {
   aliases: string[];
   stats: { opens_total: number; downloads_total: number; shares_total: number; last_used_at: number | null } | null;
   submission: { submitter_name: string | null; submitter_email: string | null; note: string | null; created_at: number } | null;
+  mergedInto: number | null;
   duplicates: { id: number; slug: string; title_he: string | null; title_en: string | null; image_key: string; distance: number }[];
 };
 type Img = Awaited<ReturnType<typeof prepareTemplate>>;
@@ -148,6 +149,15 @@ export default function TemplateEdit({ id, mediaBase }: { id: number | null; med
             <p className="rounded-md bg-surface-2 p-3 text-sm text-fg-muted">
               הוצעה על ידי {d.submission.submitter_name || "אנונימי"} ב-{date(d.submission.created_at)}
               {d.submission.note ? `: ״${d.submission.note}״` : ""}
+            </p>
+          )}
+          {d?.mergedInto && (
+            <p className="rounded-md bg-surface-2 p-3 text-sm text-fg-muted">
+              מוזגה לתוך{" "}
+              <a href={`/admin/templates/${d.mergedInto}`} className="underline">
+                תבנית #{d.mergedInto}
+              </a>
+              . קישורים ישנים מפנים לשם. פרסום מחדש מבטל את ההפניה.
             </p>
           )}
           {!!d?.duplicates.length && (
