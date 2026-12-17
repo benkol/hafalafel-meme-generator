@@ -69,6 +69,16 @@ The exact `cf` command names can be checked with `npx cf cli search "<what you w
 - Admin sign-in (Cloudflare Access, free up to 50 users): Zero Trust → Access → Applications → Add a self-hosted application for `g.hafalafel.com` with two paths, `/admin` and `/api/admin`. Add a policy "Allow" with your email address (that list is the list of admins). Then copy the application's **AUD tag** into `ACCESS_AUD` and your team domain (`<team>.cloudflareaccess.com`) into `ACCESS_TEAM_DOMAIN` in `cloudflare.config.ts`, and deploy. The Worker checks Access's signed token on every admin request, so the admin API can't be reached around Access.
 - Images: attach `media.hafalafel.com` to the `falafel-memes-media` bucket, and add a CORS rule on that bucket allowing `GET` from `https://g.hafalafel.com`. The editor loads templates with CORS so the finished meme can be exported; without the rule, download and share fail. Until the domain is attached you can set `MEDIA_BASE_URL` to `/media` in `cloudflare.config.ts` so the Worker serves images (this counts against the 100,000 requests a day).
 
+## Automatic deploys
+
+Every push to `main`, including merging a pull request, deploys the Worker with GitHub Actions (`.github/workflows/deploy.yml`). The workflow type-checks first, so a broken build is never uploaded. You can also start a deploy by hand: Actions → Deploy → Run workflow.
+
+One-time setup:
+1. Cloudflare dashboard → My Profile → API Tokens → Create Token → template **Edit Cloudflare Workers**. Add **Account · D1 · Edit**. Set Account Resources to your account and Zone Resources to `hafalafel.com`. Create the token and copy it.
+2. GitHub → this repo → Settings → Secrets and variables → Actions → New repository secret. Name it `CLOUDFLARE_API_TOKEN` and paste the token.
+
+Database migrations are not run automatically. Run `npm run db:migrate` yourself before merging a change that needs one.
+
 ## Import the old site
 
 1. Convert (runs locally, about 2 minutes, safe to re-run):
