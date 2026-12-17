@@ -5,7 +5,7 @@
 import { Hono } from "hono";
 import type { App, Env } from "./index";
 import { mediaBase } from "./index";
-import { audit } from "./lib";
+import { audit, cleanUrl } from "./lib";
 
 export type Merge = { from: number; slug: string; into: number; at: number };
 
@@ -50,7 +50,7 @@ const pairKey = (a: number, b: number) => (a < b ? `${a}-${b}` : `${b}-${a}`);
 
 type Row = {
   id: number; slug: string; he: string | null; en: string | null; key: string; w: number; h: number; phash: string;
-  featured: number; origin: string; hasDesc: number; created: number; opens: number; downloads: number; shares: number; lastUsed: number | null;
+  featured: number; origin: string; desc: string | null; info: string | null; created: number; opens: number; downloads: number; shares: number; lastUsed: number | null;
 };
 
 export const mergeRoutes = new Hono<App>();
@@ -60,7 +60,7 @@ mergeRoutes.get("/", async (c) => {
   const max = Math.max(0, Math.min(12, Number(c.req.query("max") ?? 4) || 0));
   const { results } = await c.env.DB.prepare(
     `select t.id, t.slug, t.title_he as he, t.title_en as en, t.image_key as key, t.width as w, t.height as h, t.phash,
-            t.is_featured as featured, t.origin, t.description_he is not null as hasDesc, t.created_at as created,
+            t.is_featured as featured, t.origin, t.description_he as desc, t.info_url as info, t.created_at as created,
             coalesce(s.opens_total, 0) as opens, coalesce(s.downloads_total, 0) as downloads, coalesce(s.shares_total, 0) as shares,
             s.last_used_at as lastUsed
      from templates t left join template_stats s on s.template_id = t.id
@@ -127,9 +127,11 @@ type Tpl = {
   info_url: string | null; is_featured: number; image_key: string;
 };
 
-/** Merge `drop` templates into `keep`. */
+type Fields = { titleHe?: string | null; titleEn?: string | null; desc?: string | null; info?: string | null };
+
+/** Merge `drop` templates into `keep`. `fields`: name, description or link chosen for the kept template (e.g. copied from a dropped one). */
 mergeRoutes.post("/merge", async (c) => {
-  const body = await c.req.json<{ keep: number; drop: number[] }>();
+  const body = await c.req.json<{ keep: number; drop: number[]; fields?: Fields }>();
   const keepId = Number(body.keep);
   const dropIds = [...new Set((body.drop ?? []).filter(Number.isInteger))].filter((id) => id !== keepId).slice(0, 50);
   if (!Number.isInteger(keepId) || !dropIds.length) return c.json({ error: "bad_request" }, 400);
@@ -146,9 +148,30 @@ mergeRoutes.post("/merge", async (c) => {
 
   const db = c.env.DB;
   const norm = (s: string | null) => (s ?? "").trim().toLowerCase();
-  const keepNames = new Set([norm(keep.title_he), norm(keep.title_en)]);
   const moved: Record<number, unknown> = {};
   const stmts: D1PreparedStatement[] = [db.prepare("insert or ignore into template_stats (template_id) values (?)").bind(keepId)];
+
+  // Chosen details go on first; any name of the kept template that is replaced stays as a search word.
+  const f = body.fields ?? {};
+  const clip = (v: string | null | undefined, n: number) => (v == null ? null : v.trim().slice(0, n) || null);
+  const sets: string[] = [];
+  const vals: unknown[] = [];
+  const oldNames: string[] = [];
+  if (f.titleHe !== undefined) sets.push("title_he = ?"), vals.push(clip(f.titleHe, 120)), oldNames.push(keep.title_he ?? "");
+  if (f.titleEn !== undefined) sets.push("title_en = ?"), vals.push(clip(f.titleEn, 120)), oldNames.push(keep.title_en ?? "");
+  if (f.desc !== undefined) sets.push("description_he = ?"), vals.push(clip(f.desc, 400));
+  if (f.info !== undefined) sets.push("info_url = ?"), vals.push(cleanUrl(clip(f.info, 500)));
+  if (sets.length) stmts.push(db.prepare(`update templates set ${sets.join(", ")}, updated_at = unixepoch() where id = ?`).bind(...vals, keepId));
+  const newHe = f.titleHe !== undefined ? clip(f.titleHe, 120) : keep.title_he;
+  const newEn = f.titleEn !== undefined ? clip(f.titleEn, 120) : keep.title_en;
+  const keepNames = new Set([norm(newHe), norm(newEn)]);
+  for (const name of oldNames) {
+    const n = name.trim().slice(0, 60);
+    if (n && !keepNames.has(norm(n))) {
+      stmts.push(db.prepare("insert or ignore into template_aliases (template_id, alias) values (?, ?)").bind(keepId, n));
+      keepNames.add(norm(n));
+    }
+  }
 
   for (const d of drops) {
     moved[d.id] = await db.prepare("select opens_total, downloads_total, shares_total, last_used_at from template_stats where template_id = ?").bind(d.id).first();
@@ -196,6 +219,9 @@ mergeRoutes.post("/merge", async (c) => {
   stmts.push(putSetting(c.env, MERGES, merges));
 
   await db.batch(stmts);
-  await audit(c, "merge", "template", keepId, { keep: keepId, drop: dropIds, slugs: drops.map((d) => d.slug), stats: moved });
+  await audit(c, "merge", "template", keepId, {
+    keep: keepId, drop: dropIds, slugs: drops.map((d) => d.slug), stats: moved, fields: sets.length ? f : undefined,
+    before: sets.length ? { titleHe: keep.title_he, titleEn: keep.title_en, desc: keep.description_he, info: keep.info_url } : undefined,
+  });
   return c.json({ ok: true });
 });
