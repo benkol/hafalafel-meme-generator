@@ -170,6 +170,7 @@ export default function Home() {
                     <TemplateCard
                       key={t.id}
                       href={`/edit/${encodeURIComponent(t.slug)}`}
+                      infoHref={`/t/${encodeURIComponent(t.slug)}`}
                       onClick={linkClick}
                       thumb={thumbUrl(data, t)}
                       title={titleOf(t)}

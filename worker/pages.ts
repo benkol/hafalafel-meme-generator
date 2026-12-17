@@ -58,3 +58,28 @@ export async function legacyRedirect(c: Context<App>) {
     : null;
   return c.redirect(row ? `/t/${encodeURIComponent(row.slug)}` : "/", 301);
 }
+
+const xmlEsc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+/** Every published template page, so search engines can find /t/<slug>. ~2,300 rows, well under the 50,000 URL limit. */
+export async function sitemap(c: Context<App>) {
+  const { results } = await c.env.DB.prepare(
+    "select slug, updated_at from templates where status = 'published' order by published_at desc, id desc",
+  ).all<{ slug: string; updated_at: number }>();
+  const origin = new URL(c.req.url).origin;
+  const day = (sec: number) => new Date(sec * 1000).toISOString().slice(0, 10);
+  const urls = [
+    `<url><loc>${origin}/</loc></url>`,
+    ...results.map(
+      (r) => `<url><loc>${xmlEsc(`${origin}/t/${encodeURIComponent(r.slug)}`)}</loc>${r.updated_at ? `<lastmod>${day(r.updated_at)}</lastmod>` : ""}</url>`,
+    ),
+  ];
+  const body = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join("\n")}\n</urlset>\n`;
+  return c.body(body, 200, { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "public, max-age=3600" });
+}
+
+export function robots(c: Context<App>) {
+  const origin = new URL(c.req.url).origin;
+  const body = ["User-agent: *", "Disallow: /admin", "Disallow: /api/", "Disallow: /edit", "", `Sitemap: ${origin}/sitemap.xml`, ""].join("\n");
+  return c.text(body, 200, { "Cache-Control": "public, max-age=86400" });
+}
