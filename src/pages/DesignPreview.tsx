@@ -50,7 +50,15 @@ const COLOR_TOKENS: Array<[string, string, string]> = [
   ["accent", "--accent", "פעולה ראשית, נבחר"],
   ["accent-soft", "--accent-soft", "רקע לפריט נבחר"],
   ["accent-text", "--accent-text", "קישורים, תווית נבחרת"],
+  ["highlight", "--highlight", "סימון טקסט"],
   ["danger", "--danger", "מחיקה בלבד"],
+];
+
+const LOGO_COLORS: Array<[string, string]> = [
+  ["#d87c29", "פלאפל"],
+  ["#aed3ee", "שמיים"],
+  ["#d1b72c", "שפת הקערה"],
+  ["#fcf09a", "קערה"],
 ];
 
 function Section({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
@@ -112,12 +120,27 @@ export default function DesignPreview() {
 
       <main className="mx-auto max-w-6xl px-4 pb-24">
         <div className="py-10">
-          <h1 className="text-2xl font-bold">סטודיו נקי</h1>
+          <h1 className="text-2xl font-bold">צבעי הלוגו</h1>
           <p className="mt-2 max-w-2xl text-base text-fg-muted">
-            ממשק ניטרלי שבו המם הוא הדבר הצבעוני היחיד על המסך. כחול אחד לפעולה הראשית ולפריט הנבחר, אדום רק למחיקה, מסגרות
+            הצבעים נלקחו מהלוגו: כתום פלאפל לפעולה הראשית ולפריט הנבחר, תכלת השמיים מאחורי הקנבס, צהוב הקערה לסימון טקסט, וניטרליים חמימים לרקע. אדום רק למחיקה, מסגרות
             דקות בלי צלליות, פינות 12px וריווח של 8px. כל השליטה בעברית, מימין לשמאל, עם אייקון ותווית.
           </p>
         </div>
+
+        <Section title="מהלוגו" note="ארבעת הצבעים שבלוגו. הכתום מועמק מעט בבהיר כדי שטקסט לבן עליו יעמוד ב־4.5:1, ובכהה הוא בהיר יותר עם טקסט כהה.">
+          <div className="flex flex-wrap items-center gap-4">
+            <img src={logo} alt="" width={88} height={88} className="size-22" />
+            {LOGO_COLORS.map(([hex, name]) => (
+              <div key={hex} className="flex items-center gap-2">
+                <span className="size-10 rounded-md ring-1 ring-border ring-inset" style={{ background: hex }} />
+                <div className="leading-tight">
+                  <div className="text-sm font-medium">{name}</div>
+                  <div className="ltr-nums text-start font-mono text-sm text-fg-subtle">{hex}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </Section>
 
         {/* SCREENS */}
         <Section title="מסכים לדוגמה" note="טלפון, 390px. כך ייראו המסך הראשי והעורך.">

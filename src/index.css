@@ -30,6 +30,7 @@
   --color-success: var(--success);
   --color-overlay: var(--overlay);
   --color-ring: var(--ring);
+  --color-highlight: var(--highlight);
   --shadow-overlay: var(--elevation-overlay);
 }
 
@@ -71,7 +72,7 @@
   }
   body { min-height: 100dvh; }
   :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
-  ::selection { background: var(--accent-soft); color: var(--fg); }
+  ::selection { background: var(--highlight); color: var(--fg); }
   input, button, select, textarea { font: inherit; color: inherit; }
   /* numbers and Latin inside Hebrew text keep their own direction */
   input[type="number"], .ltr-nums { direction: ltr; unicode-bidi: plaintext; }
