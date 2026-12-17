@@ -1,6 +1,7 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { ToastProvider } from "./ui/Toast";
 import { matchRoute, useLocation } from "./lib/router";
+import { trackVisit } from "./lib/local";
 import Home from "./pages/Home";
 import TemplatePage from "./pages/TemplatePage";
 import NotFound from "./pages/NotFound";
@@ -13,6 +14,10 @@ const AdminApp = lazy(() => import("./admin/AdminApp"));
 
 export default function App() {
   const route = matchRoute(useLocation());
+  // One anonymous "visit" per browser per day; admin and design pages don't count.
+  useEffect(() => {
+    if (route.name !== "admin" && route.name !== "design") trackVisit();
+  }, [route.name]);
   return (
     <ToastProvider>
       <Suspense fallback={<div className="min-h-dvh bg-bg" aria-busy />}>

@@ -79,6 +79,10 @@ One-time setup:
 
 Database migrations are not run automatically. Run `npm run db:migrate` yourself before merging a change that needs one.
 
+## Analytics
+
+Admin → נתונים shows daily visits, template opens/downloads/shares, the most used templates, and what people search for (including searches with no results). It stores daily counters only: no cookies, no IPs, no user ids. Each browser counts each event at most once a day (kept in its own localStorage). Searches are kept 180 days. Needs migration `0001_analytics` (`npm run db:migrate`); until it runs, visit and search counts are skipped and the page shows template use only.
+
 ## Import the old site
 
 1. Convert (runs locally, about 2 minutes, safe to re-run):
