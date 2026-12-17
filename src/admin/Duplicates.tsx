@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import type { ReactNode } from "react";
 import { Check, ExternalLink, Merge, Star, X } from "lucide-react";
 import { Button } from "../ui/Button";
 import { Chip } from "../ui/Chip";
@@ -10,7 +11,7 @@ import { Badge, Confirm, Empty, PageTitle } from "./ui";
 
 type Dup = {
   id: number; slug: string; he: string | null; en: string | null; key: string; w: number; h: number; featured: number; origin: string;
-  hasDesc: number; created: number; opens: number; downloads: number; shares: number; lastUsed: number | null;
+  desc: string | null; info: string | null; created: number; opens: number; downloads: number; shares: number; lastUsed: number | null;
 };
 type Group = { best: number; pairs: [number, number, number][]; templates: Dup[] };
 type Data = { mediaBase: string; max: number; groups: Group[]; dismissedHidden: number };
@@ -23,12 +24,20 @@ const LEVELS: Array<[number, string]> = [
   [8, "קצת דומות"],
 ];
 const PAGE = 20;
+type Field = "he" | "en" | "desc" | "info";
+const FIELDS: Array<[Field, string]> = [
+  ["he", "שם בעברית"],
+  ["en", "שם באנגלית"],
+  ["desc", "תיאור"],
+  ["info", "קישור למקור"],
+];
+const API_FIELD: Record<Field, string> = { he: "titleHe", en: "titleEn", desc: "desc", info: "info" };
 let savedMax = 4;
 
 const score = (t: Dup) => t.opens + t.downloads * 3 + t.shares * 3;
 /** Suggest keeping the most used one; then the bigger image; then the older id. */
 const suggestKeep = (ts: Dup[]) =>
-  [...ts].sort((a, b) => score(b) - score(a) || b.w * b.h - a.w * a.h || (b.hasDesc - a.hasDesc) || a.id - b.id)[0].id;
+  [...ts].sort((a, b) => score(b) - score(a) || b.w * b.h - a.w * a.h || (Number(!!b.desc) - Number(!!a.desc)) || a.id - b.id)[0].id;
 
 export default function Duplicates({ mediaBase }: { mediaBase: string }) {
   const toast = useToast();
@@ -103,6 +112,30 @@ function GroupCard({ group, mediaBase, onDone }: { group: Group; mediaBase: stri
 
   const drop = ids.filter((id) => id !== keep && merge.has(id));
   const keepT = group.templates.find((t) => t.id === keep)!;
+  // Name, description and link for the template that stays: its own, or copied from one being merged into it.
+  const [pick, setPick] = useState<Partial<Record<Field, number>>>({});
+  useEffect(() => setPick({}), [keep]);
+  const sources = [keepT, ...group.templates.filter((t) => drop.includes(t.id))];
+  const choices = FIELDS.map(([field, label]) => {
+    const seen = new Set<string>();
+    const opts = sources.filter((t) => {
+      const v = t[field]?.trim();
+      if (!v || seen.has(v)) return false;
+      seen.add(v);
+      return true;
+    });
+    // Worth asking only when a merged template has something the kept one doesn't.
+    return { field, label, opts, show: opts.some((t) => t.id !== keep) };
+  }).filter((x) => x.show);
+  // Default: the kept template's own value; if it has none, the first one found (the merge fills empty fields anyway).
+  const fromId = (field: Field) => {
+    const id = pick[field];
+    if (id !== undefined && sources.some((t) => t.id === id)) return id;
+    return keepT[field]?.trim() ? keep : sources.find((t) => t[field]?.trim())?.id ?? keep;
+  };
+  const fields = Object.fromEntries(
+    FIELDS.filter(([field]) => fromId(field) !== keep).map(([field]) => [API_FIELD[field], group.templates.find((t) => t.id === fromId(field))![field]]),
+  );
   const name = (t: Dup) => t.he || t.en || t.slug;
   // Distance of each template's image to the one that stays (only for direct pairs).
   const dist = useMemo(() => {
@@ -126,7 +159,7 @@ function GroupCard({ group, mediaBase, onDone }: { group: Group; mediaBase: stri
     setConfirm(false);
     setBusy(true);
     try {
-      await api("/duplicates/merge", { method: "POST", json: { keep, drop } });
+      await api("/duplicates/merge", { method: "POST", json: { keep, drop, fields } });
       // Ones left out on purpose: don't suggest them with these templates again.
       const left = new Set(ids.filter((id) => id !== keep && !merge.has(id)));
       const pairs = group.pairs.filter(([a, b]) => left.has(a) !== left.has(b)).map(([a, b]) => [a, b]);
@@ -171,6 +204,9 @@ function GroupCard({ group, mediaBase, onDone }: { group: Group; mediaBase: stri
                   <span className="absolute start-2 top-2"><Badge tone="accent">נשארת</Badge></span>
                 )}
               </a>
+              <div className="border-b border-border bg-surface-2 py-1 text-center text-sm font-medium tabular-nums" dir="ltr">
+                {t.w} × {t.h}
+              </div>
               <div className="flex flex-1 flex-col gap-1 p-2 text-sm">
                 <div className="flex items-start gap-1">
                   <a href={`/admin/templates/${t.id}`} onClick={linkClick} className="min-w-0 flex-1 font-medium hover:underline">
@@ -179,8 +215,14 @@ function GroupCard({ group, mediaBase, onDone }: { group: Group; mediaBase: stri
                   {!!t.featured && <Star className="size-4 shrink-0 fill-current text-accent" aria-label="מומלץ" />}
                 </div>
                 {t.en && <div className="truncate text-fg-muted" dir="auto">{t.en}</div>}
+                {t.desc && <p className="line-clamp-3 text-fg-muted" title={t.desc}>{t.desc}</p>}
+                {t.info && (
+                  <a href={t.info} target="_blank" rel="noreferrer noopener" className="truncate text-fg-muted underline" dir="ltr">
+                    {t.info.replace(/^https?:\/\/(www\.)?/, "")}
+                  </a>
+                )}
                 <div className="text-fg-subtle">
-                  #{t.id} · {t.w}×{t.h}
+                  #{t.id}
                   {!isKeep && dist.has(t.id) && ` · הפרש ${dist.get(t.id)}`}
                 </div>
                 <div className="text-fg-subtle">
@@ -207,6 +249,24 @@ function GroupCard({ group, mediaBase, onDone }: { group: Group; mediaBase: stri
           );
         })}
       </ul>
+      {choices.length > 0 && (
+        <fieldset className="mt-3 rounded-md border border-border p-3">
+          <legend className="px-1 text-sm font-medium">הפרטים של התבנית שנשארת</legend>
+          <div className="flex flex-col gap-3">
+            {choices.map(({ field, label, opts }) => (
+              <div key={field} className="flex flex-col gap-1" role="radiogroup" aria-label={label}>
+                <span className="text-sm text-fg-muted">{label}</span>
+                {opts.map((t) => (
+                  <Option key={t.id} name={`${field}-${ids.join("-")}`} checked={fromId(field) === t.id} onChange={() => setPick((p) => ({ ...p, [field]: t.id }))}>
+                    <span className={cx("min-w-0 break-words", field === "info" && "[direction:ltr] [unicode-bidi:plaintext]")} dir="auto">{t[field]}</span>
+                    <span className="shrink-0 text-fg-subtle">{t.id === keep ? "(הנוכחי)" : `(מ-#${t.id})`}</span>
+                  </Option>
+                ))}
+              </div>
+            ))}
+          </div>
+        </fieldset>
+      )}
       <div className="mt-3 flex flex-wrap gap-2">
         <Button variant="primary" icon={<Merge />} disabled={busy || !drop.length} onClick={() => setConfirm(true)}>
           {drop.length > 1 ? `מיזוג ${drop.length} תבניות` : "מיזוג"}
@@ -233,6 +293,12 @@ function GroupCard({ group, mediaBase, onDone }: { group: Group; mediaBase: stri
               .map((t) => `${name(t)} (#${t.id})`)
               .join(", ")}
           </p>
+          {Object.keys(fields).length > 0 && (
+            <p>
+              יועתקו אליה:{" "}
+              {FIELDS.filter(([f]) => fromId(f) !== keep).map(([f, label]) => `${label} מ-#${fromId(f)}`).join(", ")}
+            </p>
+          )}
           <p className="flex items-start gap-1.5">
             <Check className="mt-0.5 size-4 shrink-0" aria-hidden />
             השמות שלהן יהפכו למילות חיפוש, הסטטיסטיקה תעבור, וקישורים ישנים יפנו לתבנית שנשארת. התמונות לא נמחקות.
@@ -240,5 +306,14 @@ function GroupCard({ group, mediaBase, onDone }: { group: Group; mediaBase: stri
         </div>
       </Confirm>
     </section>
+  );
+}
+
+function Option({ name, checked, onChange, children }: { name: string; checked: boolean; onChange: () => void; children: ReactNode }) {
+  return (
+    <label className={cx("flex min-h-10 cursor-pointer items-start gap-2 rounded-md px-2 py-2", checked && "bg-accent-soft")}>
+      <input type="radio" name={name} checked={checked} onChange={onChange} className="mt-0.5 size-5 shrink-0 accent-[var(--accent)]" />
+      <span className="flex min-w-0 flex-1 flex-wrap gap-x-2">{children}</span>
+    </label>
   );
 }
