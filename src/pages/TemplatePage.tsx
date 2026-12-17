@@ -17,6 +17,11 @@ export default function TemplatePage({ slug }: { slug: string }) {
 
   const related = useMemo(() => (data && t ? similarTemplates(data.templates, t) : []), [data, t]);
 
+  // An old link to a template that was merged into another one.
+  useEffect(() => {
+    if (t && t.slug !== slug) navigate(`/t/${encodeURIComponent(t.slug)}`, { replace: true });
+  }, [t, slug]);
+
   useEffect(() => {
     if (t) document.title = `${titleOf(t)} · מחולל הממים של הפלאפל`;
   }, [t]);

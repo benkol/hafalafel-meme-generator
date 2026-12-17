@@ -1,6 +1,7 @@
 // Server-side bits for pages that link previews and search engines read.
 import type { Context } from "hono";
 import { mediaBase, type App } from "./index";
+import { mergedTarget } from "./merges";
 
 type Row = { slug: string; title_he: string | null; title_en: string | null; description_he: string | null; image_key: string; width: number; height: number };
 
@@ -19,7 +20,12 @@ export async function templateMetaPage(c: Context<App>) {
   )
     .bind(slug)
     .first<Row>();
-  if (!t) return new Response(shell.body, { status: 404, headers: shell.headers });
+  if (!t) {
+    // A template that was merged into another one: send its old link there.
+    const to = await mergedTarget(c.env, { slug });
+    if (to) return c.redirect(`/t/${encodeURIComponent(to.slug)}`, 301);
+    return new Response(shell.body, { status: 404, headers: shell.headers });
+  }
 
   const name = t.title_he || t.title_en || t.slug;
   const title = `${name} · מחולל הממים של הפלאפל`;
@@ -53,9 +59,10 @@ export async function templateMetaPage(c: Context<App>) {
 export async function legacyRedirect(c: Context<App>) {
   const file = c.req.query("image") ?? "";
   const name = file.split("/").pop() ?? "";
-  const row = name
-    ? await c.env.DB.prepare("select slug from templates where legacy_file = ? and status = 'published'").bind(name).first<{ slug: string }>()
+  const found = name
+    ? await c.env.DB.prepare("select id, slug, status from templates where legacy_file = ?").bind(name).first<{ id: number; slug: string; status: string }>()
     : null;
+  const row = found?.status === "published" ? found : found ? await mergedTarget(c.env, { id: found.id }) : null;
   return c.redirect(row ? `/t/${encodeURIComponent(row.slug)}` : "/", 301);
 }
 
