@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react";
 import {
-  ArrowRight, Copy, Download, Image as ImageIcon, LayoutTemplate, Loader2, Redo2, Share2, Smile, Type, Undo2,
+  ArrowRight, Copy, Download, Image as ImageIcon, Info, LayoutTemplate, Loader2, Redo2, Share2, Smile, Type, Undo2,
 } from "lucide-react";
 import { Button, IconButton } from "../ui/Button";
 import { useToast } from "../ui/Toast";
@@ -330,6 +330,18 @@ export default function Editor({ slug }: { slug?: string }) {
     <div className="flex h-dvh flex-col overflow-hidden bg-bg">
       <header className="z-20 flex h-14 shrink-0 items-center gap-1 border-b border-border bg-surface px-2 lg:h-16 lg:px-4">
         <IconButton label="חזרה לתבניות" icon={<ArrowRight />} onClick={() => (history.length > 1 ? history.back() : navigate("/"))} />
+        {/* Phones have no room for the name, so they get an info icon to the template page instead. */}
+        {template && (
+          <a
+            href={`/t/${encodeURIComponent(template.slug)}`}
+            onClick={linkClick}
+            aria-label={`מידע על התבנית ${titleOf(template)}`}
+            title="מידע על התבנית"
+            className="inline-flex size-11 shrink-0 items-center justify-center rounded-md text-fg hover:bg-surface-2 active:bg-surface-3 sm:hidden [&>svg]:size-5"
+          >
+            <Info aria-hidden />
+          </a>
+        )}
         <div className="min-w-0 flex-1 px-1 max-sm:invisible">
           {template ? (
             <a href={`/t/${encodeURIComponent(template.slug)}`} onClick={linkClick} className="block truncate font-semibold hover:underline">

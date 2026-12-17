@@ -3,7 +3,7 @@ import { drizzle } from "drizzle-orm/d1";
 import { and, eq } from "drizzle-orm";
 import * as schema from "../db/schema";
 import { fontRoutes } from "./font";
-import { templateMetaPage, legacyRedirect } from "./pages";
+import { templateMetaPage, legacyRedirect, sitemap, robots } from "./pages";
 import { fetchImage } from "./fetch-image";
 import { submitRoutes } from "./submit";
 import { adminRoutes } from "./admin";
@@ -142,5 +142,8 @@ app.get("/media/*", async (c) => {
 app.get("/t/:slug", templateMetaPage);
 // Old links: generator.php?image=<old file name>
 app.get("/generator.php", legacyRedirect);
+// Search engines: list of all template pages.
+app.get("/sitemap.xml", sitemap);
+app.get("/robots.txt", robots);
 
 export default app;
