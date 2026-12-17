@@ -96,10 +96,13 @@ api.get("/fonts", async (c) => {
   return c.json({ fonts: rows });
 });
 
-// Usage counts. The browser sends each event at most once per template per day.
+// Usage counts. The browser sends each event at most once per template (or search) per day.
+// Nothing about the visitor is stored: no cookies, IPs or ids, only daily counters.
 const EVENTS = { open: "opens", download: "downloads", share: "shares" } as const;
+type TrackBody = { id?: unknown; e?: unknown; q?: unknown; n?: unknown };
 api.post("/track", async (c) => {
-  const body = await c.req.json<{ id?: unknown; e?: unknown }>().catch(() => ({}) as { id?: unknown; e?: unknown });
+  const body = await c.req.json<TrackBody>().catch(() => ({}) as TrackBody);
+  if (body.e === "visit" || body.e === "search") return siteEvent(c.env, body);
   const id = Number(body.id);
   const col = EVENTS[body.e as keyof typeof EVENTS];
   if (!Number.isInteger(id) || id <= 0 || !col) return c.json({ error: "bad_request" }, 400);
@@ -121,6 +124,45 @@ api.post("/track", async (c) => {
   ]);
   return c.body(null, 204);
 });
+
+/** Same rules as the home page search box (src/lib/catalog.ts normalize), so the admin sees one row per query. */
+export function normalizeQuery(s: string) {
+  const FINALS: Record<string, string> = { ך: "כ", ם: "מ", ן: "נ", ף: "פ", ץ: "צ" };
+  return s
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[\u0591-\u05C7\u0300-\u036F]/g, "")
+    .replace(/[ךםןףץ]/g, (ch) => FINALS[ch])
+    .replace(/["'`׳״’‘“”\-_.,!?:;()[\]/\\]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 40);
+}
+
+async function siteEvent(env: Env, body: TrackBody) {
+  const day = new Date().toISOString().slice(0, 10);
+  try {
+    if (body.e === "visit") {
+      await env.DB.prepare(
+        "insert into site_daily (day, visits) values (?1, 1) on conflict(day) do update set visits = visits + 1",
+      ).bind(day).run();
+    } else {
+      const q = normalizeQuery(typeof body.q === "string" ? body.q : "");
+      if (q.length < 2) return new Response(null, { status: 204 });
+      const miss = Number(body.n) === 0 ? 1 : 0;
+      await env.DB.prepare(
+        `insert into search_daily (day, q, searches, misses) values (?1, ?2, 1, ?3)
+         on conflict(day, q) do update set searches = searches + 1, misses = misses + ?3`,
+      ).bind(day, q, miss).run();
+      // Keep about half a year of searches. Runs on roughly 1 in 200 searches.
+      if (Math.random() < 0.005) await env.DB.prepare("delete from search_daily where day < date('now', '-180 days')").run();
+    }
+  } catch (e) {
+    // Before the analytics migration runs the tables don't exist; counting is best-effort anyway.
+    console.warn("track failed", e);
+  }
+  return new Response(null, { status: 204 });
+}
 
 // Locally, TURNSTILE_SECRET=dev-skip in .dev.vars turns the anti-spam widget off.
 api.get("/config", (c) =>

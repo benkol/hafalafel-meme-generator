@@ -457,3 +457,48 @@ adminRoutes.post("/fonts/licensed", async (c) => {
   await audit(c, "upload_file", "font", family, { weight, bytes: buf.byteLength });
   return c.json({ ok: true });
 });
+
+// ---------------- Analytics ----------------
+
+// Daily counts for the last 7/30/90 days: visits, template use, and what people search for (and don't find).
+adminRoutes.get("/stats", async (c) => {
+  const days = [7, 30, 90].includes(Number(c.req.query("days"))) ? Number(c.req.query("days")) : 30;
+  const from = new Date(Date.now() - (days - 1) * 86400_000).toISOString().slice(0, 10);
+  const db = c.env.DB;
+  const [usage, top] = await db.batch([
+    db.prepare(
+      `select day, sum(opens) as opens, sum(downloads) as downloads, sum(shares) as shares
+       from usage_daily where day >= ?1 group by day`,
+    ).bind(from),
+    db.prepare(
+      `select t.id, t.slug, t.title_he as he, t.title_en as en, t.image_key as key,
+              sum(u.opens) as opens, sum(u.downloads) as downloads, sum(u.shares) as shares
+       from usage_daily u join templates t on t.id = u.template_id
+       where u.day >= ?1 group by t.id order by opens desc, downloads desc limit 25`,
+    ).bind(from),
+  ]);
+  // These tables come from migration 0001_analytics; until it runs the page shows usage only.
+  let site = { results: [] as unknown[] }, searchDays = { results: [] as unknown[] }, searches = { results: [] as unknown[] }, misses = { results: [] as unknown[] };
+  let ready = true;
+  try {
+    [site, searchDays, searches, misses] = await db.batch([
+      db.prepare("select day, visits from site_daily where day >= ?1").bind(from),
+      db.prepare("select day, sum(searches) as searches, sum(misses) as misses from search_daily where day >= ?1 group by day").bind(from),
+      db.prepare(
+        `select q, sum(searches) as n, sum(misses) as misses from search_daily
+         where day >= ?1 group by q order by n desc limit 30`,
+      ).bind(from),
+      db.prepare(
+        `select q, sum(misses) as n, max(day) as last from search_daily
+         where day >= ?1 group by q having sum(misses) > 0 order by n desc, last desc limit 30`,
+      ).bind(from),
+    ]);
+  } catch {
+    ready = false;
+  }
+  return c.json({
+    days, from, ready, mediaBase: mediaBase(c.env, c.req.url),
+    usage: usage.results, top: top.results, site: site.results, searchDays: searchDays.results,
+    searches: searches.results, misses: misses.results,
+  });
+});

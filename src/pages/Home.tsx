@@ -7,7 +7,7 @@ import { Button, IconButton } from "../ui/Button";
 import { TemplateCard } from "../ui/TemplateCard";
 import { useToast } from "../ui/Toast";
 import { search, thumbUrl, titleOf, useCatalog, type Template } from "../lib/catalog";
-import { favourites, recents, useDebounced } from "../lib/local";
+import { favourites, recents, trackSearch, useDebounced } from "../lib/local";
 import { blobFromPaste, setPendingImage } from "../lib/images";
 import { linkClick, navigate } from "../lib/router";
 
@@ -46,6 +46,13 @@ export default function Home() {
     else if (filter === "recent") l = [...new Set(recent.map((id) => data.byId.get(id)))].filter((t): t is Template => !!t);
     return search(l, active);
   }, [data, filter, active, favs, recent]);
+
+  // Count a search once the person stops typing (whole catalog only, so filters don't look like misses).
+  useEffect(() => {
+    if (!data || !active || (filter !== "all" && filter !== "new")) return;
+    const t = setTimeout(() => trackSearch(active, list.length), 1500);
+    return () => clearTimeout(t);
+  }, [data, active, filter, list.length]);
 
   // Reset paging when the result set changes (but not on first render, to keep the restored count).
   const first = useRef(true);

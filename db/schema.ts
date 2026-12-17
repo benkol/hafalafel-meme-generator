@@ -83,6 +83,24 @@ export const usageDaily = sqliteTable(
   (t) => [primaryKey({ columns: [t.day, t.templateId] }), index("usage_daily_template_idx").on(t.templateId, t.day)],
 );
 
+// Light analytics. No cookies, IPs or user ids: only daily counts. Each browser sends each event at most once a day.
+export const siteDaily = sqliteTable("site_daily", {
+  day: text("day").primaryKey(), // YYYY-MM-DD (UTC)
+  visits: integer("visits").notNull().default(0),
+});
+
+/** What people search for on the home page, normalized. `misses` counts searches with no results. Kept 180 days. */
+export const searchDaily = sqliteTable(
+  "search_daily",
+  {
+    day: text("day").notNull(),
+    q: text("q").notNull(),
+    searches: integer("searches").notNull().default(0),
+    misses: integer("misses").notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.day, t.q] })],
+);
+
 export const stickers = sqliteTable(
   "stickers",
   {
