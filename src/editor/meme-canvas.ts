@@ -33,8 +33,8 @@ FabricObject.ownDefaults.cornerSize = 14;
 FabricObject.ownDefaults.touchCornerSize = 32;
 FabricObject.ownDefaults.transparentCorners = false;
 FabricObject.ownDefaults.cornerColor = "#ffffff";
-FabricObject.ownDefaults.cornerStrokeColor = "#2563eb";
-FabricObject.ownDefaults.borderColor = "#2563eb";
+FabricObject.ownDefaults.cornerStrokeColor = "#d87c29";
+FabricObject.ownDefaults.borderColor = "#d87c29";
 FabricObject.ownDefaults.borderScaleFactor = 2;
 FabricObject.ownDefaults.padding = 6;
 
@@ -237,8 +237,8 @@ export class MemeCanvas {
       splitByGrapheme: false,
       lockScalingFlip: true,
       shadowOn: style.shadow ?? false,
-      editingBorderColor: "#2563eb",
-      cursorColor: "#2563eb",
+      editingBorderColor: "#d87c29",
+      cursorColor: "#d87c29",
     } as Partial<TextObj>) as TextObj;
     t.setControlsVisibility({ mt: false, mb: false });
     if (style.shadow) t.set({ shadow: this.makeShadow(t) });

@@ -34,6 +34,8 @@ export type Route =
   | { name: "notfound" };
 
 export function matchRoute(path: string): Route {
+  // the single-file design preview (npm run build:preview) always shows the design page
+  if (import.meta.env.VITE_DESIGN_PREVIEW) return { name: "design" };
   const p = path.split("?")[0].replace(/\/+$/, "") || "/";
   if (p === "/") return { name: "home" };
   if (p === "/design") return { name: "design" };

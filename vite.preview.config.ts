@@ -17,9 +17,10 @@ export default defineConfig({
           .replace(/<title>.*<\/title>/, "<title>מערכת העיצוב · מחולל הממים</title>")
           .replace(
             "</title>",
-            '</title>\n    <meta name="claude:search" content="Design system preview for a Hebrew right-to-left meme generator web app. Shows colour tokens in light and dark mode, Heebo type scale, buttons, chips, sliders, colour picker, sheets and toasts, plus phone mock-ups of the template gallery and the meme editor. A clean neutral studio style with one blue accent." />',
+            '</title>\n    <meta name="claude:search" content="Design system preview for a Hebrew right-to-left meme generator web app. Shows colour tokens in light and dark mode, Heebo type scale, buttons, chips, sliders, colour picker, sheets and toasts, plus phone mock-ups of the template gallery and the meme editor. Colours taken from the falafel-bowl logo: falafel-orange accent, sky-blue canvas backdrop, bowl-yellow highlight, warm neutrals." />',
           ),
     },
   ],
+  define: { "import.meta.env.VITE_DESIGN_PREVIEW": JSON.stringify("1") },
   build: { outDir: "dist-preview", assetsInlineLimit: 100_000_000 },
 });

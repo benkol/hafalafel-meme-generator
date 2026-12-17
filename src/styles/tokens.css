@@ -4,34 +4,38 @@
   Layer 2 (index.css @theme): Tailwind names that point at these variables.
   Components only ever use the Tailwind names (bg-surface, text-fg-muted, ...), never hex values.
 
-  Rules: the meme is the only colourful thing on screen. Blue = main action or selected.
+  Rules: the meme is the only colourful thing on screen. Falafel orange (from the logo) = main action or selected.
+  Logo sky blue = canvas backdrop. Bowl yellow = text selection highlight.
   Red = delete only. No shadows on cards; a 1px border instead.
 */
 
 :root {
   color-scheme: light;
 
-  /* surfaces */
-  --bg: #f6f6f7;            /* page */
+  /* logo colours (reference): sky #aed3ee, falafel #d87c29, bowl rim #d1b72c, bowl #fcf09a */
+
+  /* surfaces: warm neutrals */
+  --bg: #faf7f2;            /* page */
   --surface: #ffffff;       /* cards, panels, sheets */
-  --surface-2: #f0f0f2;     /* inputs, hover, segmented track */
-  --surface-3: #e7e7ea;     /* pressed */
-  --canvas-bg: #e9e9ec;     /* behind the meme canvas */
-  --border: #e3e3e6;
-  --border-strong: #cfcfd4;
+  --surface-2: #f4efe7;     /* inputs, hover, segmented track */
+  --surface-3: #ebe4d8;     /* pressed */
+  --canvas-bg: #e2eef8;     /* behind the meme canvas: logo sky, lightened */
+  --border: #ebe4da;
+  --border-strong: #d6ccbd;
 
   /* text (contrast on --surface) */
-  --fg: #17171a;            /* 17.4:1 */
-  --fg-muted: #52525b;      /* 7.7:1 */
-  --fg-subtle: #6b6b73;     /* 5.3:1, captions only */
+  --fg: #1c1815;            /* 17.6:1 */
+  --fg-muted: #5a5149;      /* 7.8:1 */
+  --fg-subtle: #71675d;     /* 5.5:1, captions only */
 
-  /* accent: blue */
-  --accent: #2563eb;        /* fills; white text 5.2:1 */
-  --accent-hover: #1d4ed8;
-  --accent-pressed: #1e40af;
+  /* accent: falafel orange, deepened so white text passes AA */
+  --accent: #b05a10;        /* fills; white text 4.9:1 */
+  --accent-hover: #9a4d0c;
+  --accent-pressed: #833f08;
   --accent-fg: #ffffff;
-  --accent-soft: #eaf1fe;   /* selected chip / row */
-  --accent-text: #1d4ed8;   /* links, selected labels: 6.7:1 */
+  --accent-soft: #fcefe1;   /* selected chip / row */
+  --accent-text: #9a4a0c;   /* links, selected labels: 6.3:1 */
+  --highlight: #fcf09a;     /* text selection: logo bowl yellow */
 
   /* danger: delete only */
   --danger: #dc2626;
@@ -41,34 +45,36 @@
   --danger-text: #b91c1c;
 
   --success: #15803d;
-  --overlay: rgb(10 10 12 / 0.45);
-  --ring: #2563eb;
+  --overlay: rgb(28 24 21 / 0.45);
+  --ring: #b05a10;
   --checker-a: #ffffff;
-  --checker-b: #e6e6e9;
-  --elevation-overlay: 0 12px 32px rgb(10 10 12 / 0.14), 0 2px 6px rgb(10 10 12 / 0.08); /* sheets, dialogs, toasts only */
+  --checker-b: #ebe6de;
+  --elevation-overlay: 0 12px 32px rgb(28 24 21 / 0.14), 0 2px 6px rgb(28 24 21 / 0.08); /* sheets, dialogs, toasts only */
 }
 
 .dark {
   color-scheme: dark;
 
-  --bg: #0c0c0e;
-  --surface: #151517;
-  --surface-2: #1d1d20;
-  --surface-3: #26262a;
-  --canvas-bg: #09090a;
-  --border: #29292e;
-  --border-strong: #3a3a40;
+  --bg: #0f0d0b;
+  --surface: #181512;
+  --surface-2: #211d19;
+  --surface-3: #2b2621;
+  --canvas-bg: #0b1016;     /* logo sky, almost black */
+  --border: #2e2924;
+  --border-strong: #40392f;
 
-  --fg: #f3f3f5;            /* 16.6:1 on surface */
-  --fg-muted: #a8a8b2;      /* 7.9:1 */
-  --fg-subtle: #8a8a94;     /* 5.3:1 */
+  --fg: #f6f1ea;            /* 16.2:1 on surface */
+  --fg-muted: #b3a99d;      /* 7.9:1 */
+  --fg-subtle: #948a7e;     /* 5.4:1 */
 
-  --accent: #2f6fed;        /* white text 4.6:1 */
-  --accent-hover: #4580f0;
-  --accent-pressed: #2560d6;
-  --accent-fg: #ffffff;
-  --accent-soft: #16233d;
-  --accent-text: #7aa7f7;   /* 7.4:1 on surface */
+  /* white on orange fails in the dark, so the dark theme puts dark text on a brighter orange */
+  --accent: #e08a3c;        /* dark text 6.9:1 */
+  --accent-hover: #e99a52;
+  --accent-pressed: #cc7a2e;
+  --accent-fg: #1c1208;
+  --accent-soft: #2e1f12;
+  --accent-text: #f0a35c;   /* 8.7:1 on surface */
+  --highlight: #5c5212;     /* text selection: bowl yellow, dimmed */
 
   --danger: #e5484d;
   --danger-hover: #ec5d61;
@@ -78,8 +84,8 @@
 
   --success: #3fb96f;
   --overlay: rgb(0 0 0 / 0.6);
-  --ring: #7aa7f7;
-  --checker-a: #2a2a2e;
-  --checker-b: #1d1d20;
+  --ring: #f0a35c;
+  --checker-a: #2b2621;
+  --checker-b: #211d19;
   --elevation-overlay: 0 12px 32px rgb(0 0 0 / 0.5), 0 0 0 1px var(--border);
 }
