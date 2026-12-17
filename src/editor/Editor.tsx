@@ -31,6 +31,11 @@ export default function Editor({ slug }: { slug?: string }) {
   const { data: catalog, error: catalogError } = useCatalog();
   const template: Template | undefined = slug ? catalog?.bySlug.get(slug) : undefined;
 
+  // An old link to a template that was merged into another one.
+  useEffect(() => {
+    if (template && slug && template.slug !== slug) navigate(`/edit/${encodeURIComponent(template.slug)}`, { replace: true });
+  }, [template, slug]);
+
   const canvasEl = useRef<HTMLCanvasElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const [mc, setMc] = useState<MemeCanvas | null>(null);

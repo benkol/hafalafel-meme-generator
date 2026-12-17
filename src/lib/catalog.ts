@@ -25,16 +25,20 @@ export function loadCatalog(): Promise<Catalog> {
   cache ??= fetch("/api/catalog")
     .then((r) => {
       if (!r.ok) throw new Error(`catalog ${r.status}`);
-      return r.json() as Promise<{ mediaBase: string; templates: Template[] }>;
+      return r.json() as Promise<{ mediaBase: string; templates: Template[]; merged?: [number, string, number][] }>;
     })
-    .then((d) => {
+    .then(({ merged = [], ...d }) => {
       for (const t of d.templates) (t as Template & { _s: string })._s = normalize([t.he, t.en, t.desc, t.slug, t.aliases].join(" "));
-      return {
-        ...d,
-        mediaBase: d.mediaBase.replace(/\/$/, ""),
-        bySlug: new Map(d.templates.map((t) => [t.slug, t])),
-        byId: new Map(d.templates.map((t) => [t.id, t])),
-      };
+      const bySlug = new Map(d.templates.map((t) => [t.slug, t]));
+      const byId = new Map(d.templates.map((t) => [t.id, t]));
+      // Templates merged into another one: their old slug and id (favourites, recents, links) find the one that stayed.
+      for (const [id, slug, into] of merged) {
+        const t = byId.get(into);
+        if (!t) continue;
+        if (!byId.has(id)) byId.set(id, t);
+        if (!bySlug.has(slug)) bySlug.set(slug, t);
+      }
+      return { ...d, mediaBase: d.mediaBase.replace(/\/$/, ""), bySlug, byId };
     })
     .catch((e) => {
       cache = null; // let the next visit retry
