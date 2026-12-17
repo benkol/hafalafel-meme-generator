@@ -3,6 +3,7 @@ import { Hono, type Context } from "hono";
 import type { App } from "./index";
 import { mediaBase } from "./index";
 import { requireAdmin } from "./access";
+import { forgetMerge, getMerges, mergeRoutes } from "./merges";
 import { audit, cleanUrl, findDuplicates, imageFrom, int, PUBLIC_CACHE, str, thumbKey, uniqueSlug } from "./lib";
 
 export const adminRoutes = new Hono<App>();
@@ -24,6 +25,8 @@ type TemplateRow = {
   origin: "il" | "intl"; status: (typeof STATUSES)[number]; is_featured: number; image_key: string; width: number; height: number; phash: string | null;
   created_at: number; published_at: number | null;
 };
+
+adminRoutes.route("/duplicates", mergeRoutes);
 
 adminRoutes.get("/me", (c) => c.json({ email: c.get("adminEmail"), mediaBase: mediaBase(c.env, c.req.url) }));
 
@@ -56,7 +59,11 @@ adminRoutes.get("/templates/:id", async (c) => {
   const aliases = await c.env.DB.prepare("select alias from template_aliases where template_id = ?").bind(id).all<{ alias: string }>();
   const stats = await c.env.DB.prepare("select * from template_stats where template_id = ?").bind(id).first();
   const submission = await c.env.DB.prepare("select submitter_name, submitter_email, note, created_at from submissions where kind = 'template' and entity_id = ? order by id desc").bind(id).first();
-  return c.json({ template: t, aliases: aliases.results.map((a) => a.alias), stats, submission, duplicates: await findDuplicates(c.env, t.phash, id) });
+  const merged = t.status === "hidden" ? (await getMerges(c.env)).find((m) => m.from === id) : undefined;
+  return c.json({
+    template: t, aliases: aliases.results.map((a) => a.alias), stats, submission, duplicates: await findDuplicates(c.env, t.phash, id),
+    mergedInto: merged?.into ?? null,
+  });
 });
 
 type TemplateFields = {
@@ -96,6 +103,7 @@ adminRoutes.patch("/templates/:id", async (c) => {
   if (!t) return c.notFound();
   const f = await c.req.json<TemplateFields>();
   await applyFields(c, id, f, t);
+  if (f.status === "published") await forgetMerge(c.env, id);
   await audit(c, "update", "template", id, f);
   return c.json({ ok: true });
 });
@@ -182,6 +190,7 @@ adminRoutes.post("/templates/bulk", async (c) => {
     : null;
   if (!sql) return c.json({ error: "bad_request" }, 400);
   await c.env.DB.prepare(sql).bind(...list).run();
+  if (action === "publish") for (const id of list) await forgetMerge(c.env, id);
   await audit(c, `bulk_${action}`, "template", null, { ids: list, origin });
   return c.json({ ok: true });
 });

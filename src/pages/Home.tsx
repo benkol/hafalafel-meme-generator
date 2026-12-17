@@ -42,8 +42,8 @@ export default function Home() {
     let l: Template[] = data.templates;
     if (filter === "il" || filter === "intl") l = l.filter((t) => t.origin === filter);
     else if (filter === "new") l = [...l].sort((a, b) => b.id - a.id);
-    else if (filter === "fav") l = favs.map((id) => data.byId.get(id)).filter((t): t is Template => !!t);
-    else if (filter === "recent") l = recent.map((id) => data.byId.get(id)).filter((t): t is Template => !!t);
+    else if (filter === "fav") l = [...new Set(favs.map((id) => data.byId.get(id)))].filter((t): t is Template => !!t);
+    else if (filter === "recent") l = [...new Set(recent.map((id) => data.byId.get(id)))].filter((t): t is Template => !!t);
     return search(l, active);
   }, [data, filter, active, favs, recent]);
 

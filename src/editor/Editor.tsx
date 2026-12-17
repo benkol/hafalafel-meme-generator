@@ -16,6 +16,8 @@ import { FALLBACK, GOOGLE_FONTS, googleChoice, loadFont, loadPinnedFonts, neares
 import { prepareBackground } from "./image-prep";
 import { FontPicker } from "./FontPicker";
 import { BgRemoveSheet } from "./BgRemoveSheet";
+import { ShareSheet, type LinkState } from "./ShareSheet";
+import { createShareLink, ShareError } from "../lib/share";
 import { BackgroundPanel, LayoutPanel, PanelTitle, StickerPanel, TextPanel } from "./panels";
 
 type Tab = "text" | "stickers" | "layout" | "background";
@@ -31,6 +33,11 @@ export default function Editor({ slug }: { slug?: string }) {
   const { data: catalog, error: catalogError } = useCatalog();
   const template: Template | undefined = slug ? catalog?.bySlug.get(slug) : undefined;
 
+  // An old link to a template that was merged into another one.
+  useEffect(() => {
+    if (template && slug && template.slug !== slug) navigate(`/edit/${encodeURIComponent(template.slug)}`, { replace: true });
+  }, [template, slug]);
+
   const canvasEl = useRef<HTMLCanvasElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const [mc, setMc] = useState<MemeCanvas | null>(null);
@@ -43,6 +50,10 @@ export default function Editor({ slug }: { slug?: string }) {
   const [stickerSheet, setStickerSheet] = useState(false);
   const [stickerBlob, setStickerBlob] = useState<Blob | null>(null);
   const [busy, setBusy] = useState<"" | "download" | "share" | "copy">("");
+  const [shareOpen, setShareOpen] = useState(false);
+  const [link, setLink] = useState<LinkState>({ status: "idle" });
+  // An unchanged meme reuses its share link instead of saving another copy.
+  const linkFor = useRef<{ key: string; url: string } | null>(null);
   const [pinned, setPinned] = useState<FontChoice[]>([]);
   const defaultFont = useRef<FontChoice>(FALLBACK);
 
@@ -241,7 +252,31 @@ export default function Editor({ slug }: { slug?: string }) {
     }
   }
 
-  async function share() {
+  // Share = save the meme and get a short link (g.hafalafel.com/m/<code>).
+  async function makeLink() {
+    if (!mc) return;
+    const at = mc.stateKey();
+    if (linkFor.current?.key === at) return setLink({ status: "ready", url: linkFor.current.url });
+    setLink({ status: "creating" });
+    try {
+      const blob = await mc.toBlob(); // also ends text editing, so read the state after it
+      const key = mc.stateKey();
+      const { url } = await createShareLink(blob, template?.id);
+      linkFor.current = { key, url };
+      setLink({ status: "ready", url });
+      track(template?.id, "share");
+    } catch (e) {
+      setLink({ status: "error", message: e instanceof ShareError ? e.message : "לא הצלחנו ליצור קישור, נסו שוב" });
+    }
+  }
+
+  function share() {
+    setShareOpen(true);
+    void makeLink();
+  }
+
+  // The old way: send the image file itself (or download it where the browser can't share files).
+  async function shareImage() {
     if (!mc) return;
     setBusy("share");
     try {
@@ -446,6 +481,14 @@ export default function Editor({ slug }: { slug?: string }) {
         pinned={pinned}
         value={(mc?.active() as TextObj | undefined)?.fontFamily ?? ""}
         onPick={pickFont}
+      />
+      <ShareSheet
+        open={shareOpen}
+        onClose={() => setShareOpen(false)}
+        link={link}
+        onRetry={makeLink}
+        onShareImage={shareImage}
+        busyImage={busy === "share"}
       />
       <ImageSourceSheet open={bgSheet} onClose={() => setBgSheet(false)} onImage={replaceBackground} title="החלפת התמונה" />
       <ImageSourceSheet

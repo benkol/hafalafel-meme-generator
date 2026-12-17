@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { BarChart3, ExternalLink, Inbox, LayoutGrid, Lock, Smile, Type } from "lucide-react";
+import { BarChart3, Copy, ExternalLink, Inbox, LayoutGrid, Lock, Smile, Type } from "lucide-react";
 import { Logo, ThemeSwitch } from "../components/AppHeader";
 import { linkClick } from "../lib/router";
 import { cx } from "../lib/cx";
@@ -10,10 +10,12 @@ import TemplateEdit from "./TemplateEdit";
 import Stickers from "./Stickers";
 import Fonts from "./Fonts";
 import Analytics from "./Analytics";
+import Duplicates from "./Duplicates";
 
 const NAV = [
   ["/admin", "תור אישורים", <Inbox key="q" />],
   ["/admin/templates", "תבניות", <LayoutGrid key="t" />],
+  ["/admin/duplicates", "כפולות", <Copy key="d" />],
   ["/admin/stickers", "מדבקות", <Smile key="s" />],
   ["/admin/fonts", "גופנים", <Type key="f" />],
   ["/admin/stats", "נתונים", <BarChart3 key="a" />],
@@ -82,6 +84,8 @@ export default function AdminApp({ path }: { path: string }) {
           <TemplateEdit key={tm[1]} id={tm[1] === "new" ? null : Number(tm[1])} mediaBase={me.mediaBase} />
         ) : section === "templates" ? (
           <Templates mediaBase={me.mediaBase} />
+        ) : section === "duplicates" ? (
+          <Duplicates mediaBase={me.mediaBase} />
         ) : section === "stickers" ? (
           <Stickers />
         ) : section === "fonts" ? (

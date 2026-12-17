@@ -7,6 +7,8 @@ import { templateMetaPage, legacyRedirect, sitemap, robots } from "./pages";
 import { fetchImage } from "./fetch-image";
 import { submitRoutes } from "./submit";
 import { adminRoutes } from "./admin";
+import { shareRoutes, sharedMemePage } from "./share";
+import { getMerges, mergedTarget } from "./merges";
 
 export type Env = {
   DB: D1Database;
@@ -49,8 +51,10 @@ api.get("/catalog", async (c) => {
      where t.status = 'published'
      order by s.opens_total desc`,
   ).all();
+  // Templates merged into another one: [old id, old slug, id of the one that stays], so favourites and old links still work.
+  const merged = (await getMerges(c.env)).map((m) => [m.from, m.slug, m.into]);
   c.header("Cache-Control", "public, max-age=60, s-maxage=600");
-  return c.json({ mediaBase: mediaBase(c.env, c.req.url), templates: results });
+  return c.json({ mediaBase: mediaBase(c.env, c.req.url), templates: results, merged });
 });
 
 api.get("/stickers", async (c) => {
@@ -104,17 +108,19 @@ api.post("/track", async (c) => {
   if (!Number.isInteger(id) || id <= 0 || !col) return c.json({ error: "bad_request" }, 400);
   const day = new Date().toISOString().slice(0, 10);
   const total = `${col}_total`;
-  const live = await c.env.DB.prepare("select 1 from templates where id = ? and status = 'published'").bind(id).first();
+  let live = await c.env.DB.prepare("select id from templates where id = ? and status = 'published'").bind(id).first<{ id: number }>();
+  // A merged template's events count for the template it was merged into.
+  live ??= await mergedTarget(c.env, { id });
   if (!live) return c.body(null, 204);
   await c.env.DB.batch([
     c.env.DB.prepare(
       `insert into template_stats (template_id, ${total}, last_used_at) values (?1, 1, unixepoch())
        on conflict(template_id) do update set ${total} = ${total} + 1, last_used_at = unixepoch()`,
-    ).bind(id),
+    ).bind(live.id),
     c.env.DB.prepare(
       `insert into usage_daily (day, template_id, ${col}) values (?1, ?2, 1)
        on conflict(day, template_id) do update set ${col} = ${col} + 1`,
-    ).bind(day, id),
+    ).bind(day, live.id),
   ]);
   return c.body(null, 204);
 });
@@ -164,6 +170,7 @@ api.get("/config", (c) =>
 );
 api.get("/fetch-image", fetchImage);
 api.route("/submit", submitRoutes);
+api.route("/share", shareRoutes);
 api.route("/admin", adminRoutes);
 api.route("/font", fontRoutes);
 api.notFound((c) => c.json({ error: "not_found" }, 404));
@@ -172,7 +179,7 @@ app.route("/api", api);
 // Public images through the Worker. Used locally and until media.hafalafel.com is attached to the bucket.
 app.get("/media/*", async (c) => {
   const key = decodeURIComponent(c.req.path.slice("/media/".length));
-  if (!/^(templates\/\d+\/(full|thumb)(-[a-z0-9]+)?\.webp|stickers\/\d+(-[a-z0-9]+)?\.webp)$/.test(key)) return c.notFound();
+  if (!/^(templates\/\d+\/(full|thumb)(-[a-z0-9]+)?\.webp|stickers\/\d+(-[a-z0-9]+)?\.webp|shared\/[A-Za-z0-9]{7}(-og)?\.(jpg|png|webp))$/.test(key)) return c.notFound();
   const obj = await c.env.MEDIA.get(key);
   if (!obj) return c.notFound();
   return new Response(obj.body, {
@@ -182,6 +189,8 @@ app.get("/media/*", async (c) => {
 
 // Template pages get a real title and WhatsApp/Google preview; the React app takes over in the browser.
 app.get("/t/:slug", templateMetaPage);
+// Stored share links: the meme with a WhatsApp/Facebook preview.
+app.get("/m/:code", sharedMemePage);
 // Old links: generator.php?image=<old file name>
 app.get("/generator.php", legacyRedirect);
 // Search engines: list of all template pages.

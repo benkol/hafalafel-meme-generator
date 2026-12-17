@@ -10,6 +10,7 @@ import NotFound from "./pages/NotFound";
 const Editor = lazy(() => import("./editor/Editor"));
 const DesignPreview = lazy(() => import("./pages/DesignPreview"));
 const SubmitTemplate = lazy(() => import("./pages/SubmitTemplate"));
+const SharedMeme = lazy(() => import("./pages/SharedMeme"));
 const AdminApp = lazy(() => import("./admin/AdminApp"));
 
 export default function App() {
@@ -24,6 +25,7 @@ export default function App() {
         {route.name === "home" && <Home />}
         {route.name === "template" && <TemplatePage key={route.slug} slug={route.slug} />}
         {route.name === "edit" && <Editor key={route.slug ?? "own"} slug={route.slug} />}
+        {route.name === "meme" && <SharedMeme key={route.code} code={route.code} />}
         {route.name === "design" && <DesignPreview />}
         {route.name === "submit" && <SubmitTemplate />}
         {route.name === "admin" && <AdminApp path={route.path} />}
