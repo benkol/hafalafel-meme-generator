@@ -19,6 +19,8 @@ export default defineConfig({
 				"/media/*",
 				"/t/*",
 				"/generator.php",
+				"/sitemap.xml",
+				"/robots.txt",
 			],
 		},
 		env: {

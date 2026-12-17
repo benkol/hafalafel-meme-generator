@@ -1,8 +1,8 @@
 import type { MouseEvent } from "react";
-import { Heart } from "lucide-react";
+import { Heart, Info } from "lucide-react";
 import { cx } from "../lib/cx";
 
-/** Grid card: square thumbnail, Hebrew name, favourite heart. Whole card is the link. */
+/** Grid card: square thumbnail, Hebrew name, favourite heart, optional info link. Whole card is the link. */
 export function TemplateCard({
   href,
   thumb,
@@ -11,6 +11,7 @@ export function TemplateCard({
   onFavourite,
   onClick,
   eager,
+  infoHref,
 }: {
   href: string;
   thumb: string;
@@ -20,6 +21,8 @@ export function TemplateCard({
   onClick?: (e: MouseEvent<HTMLAnchorElement>) => void;
   /** Load the thumbnail right away (first row), instead of lazily. */
   eager?: boolean;
+  /** Link to the template's info page (/t/<slug>), shown as a small ⓘ in the corner. */
+  infoHref?: string;
 }) {
   return (
     <div className="group relative overflow-hidden rounded-lg border border-border bg-surface transition-colors hover:border-border-strong">
@@ -31,6 +34,19 @@ export function TemplateCard({
           {title}
         </div>
       </a>
+      {infoHref && (
+        <a
+          href={infoHref}
+          onClick={onClick}
+          aria-label={`מידע על התבנית ${title}`}
+          title="מידע על התבנית"
+          className="absolute start-1 top-1 grid size-11 place-items-center"
+        >
+          <span className="grid size-8 place-items-center rounded-full bg-black/45 text-white backdrop-blur-sm">
+            <Info className="size-[18px]" aria-hidden />
+          </span>
+        </a>
+      )}
       {onFavourite && (
         <button
           type="button"
