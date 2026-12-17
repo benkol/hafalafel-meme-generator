@@ -3,7 +3,8 @@ import { ExternalLink, Heart, Wand2 } from "lucide-react";
 import { AppHeader } from "../components/AppHeader";
 import { Button } from "../ui/Button";
 import { TemplateCard } from "../ui/TemplateCard";
-import { fullUrl, normalize, thumbUrl, titleOf, useCatalog, type Template } from "../lib/catalog";
+import { fullUrl, thumbUrl, titleOf, useCatalog } from "../lib/catalog";
+import { similarTemplates } from "../lib/similar";
 import { favourites } from "../lib/local";
 import { linkClick, navigate } from "../lib/router";
 import { cx } from "../lib/cx";
@@ -14,20 +15,7 @@ export default function TemplatePage({ slug }: { slug: string }) {
   const t = data?.bySlug.get(slug);
   const favs = favourites.use();
 
-  const related = useMemo(() => {
-    if (!data || !t) return [];
-    const words = new Set(normalize(`${t.he ?? ""} ${t.en ?? ""}`).split(" ").filter((w) => w.length > 2));
-    const score = (o: Template) => {
-      const s = normalize(`${o.he ?? ""} ${o.en ?? ""}`).split(" ");
-      return s.filter((w) => words.has(w)).length * 10 + (o.origin === t.origin ? 1 : 0);
-    };
-    return data.templates
-      .filter((o) => o.id !== t.id)
-      .map((o, i) => ({ o, s: score(o), i }))
-      .sort((a, b) => b.s - a.s || a.i - b.i)
-      .slice(0, 12)
-      .map((x) => x.o);
-  }, [data, t]);
+  const related = useMemo(() => (data && t ? similarTemplates(data.templates, t) : []), [data, t]);
 
   useEffect(() => {
     if (t) document.title = `${titleOf(t)} · מחולל הממים של הפלאפל`;
