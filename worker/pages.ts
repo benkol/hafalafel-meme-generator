@@ -1,9 +1,8 @@
 // Server-side bits for pages that link previews and search engines read.
 import type { Context } from "hono";
-import { mediaBase, type App } from "./index";
+import { getCatalog, mediaBase, type App } from "./index";
+import { snapshot } from "./snapshot";
 import { mergedTarget } from "./merges";
-
-type Row = { slug: string; title_he: string | null; title_en: string | null; description_he: string | null; image_key: string; width: number; height: number };
 
 export const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
@@ -15,22 +14,21 @@ const mediaUrl = (c: Context<App>, key: string) => {
 export async function templateMetaPage(c: Context<App>) {
   const slug = decodeURIComponent(c.req.param("slug") ?? "");
   const shell = await c.env.ASSETS.fetch(new URL("/", c.req.url));
-  const t = await c.env.DB.prepare(
-    "select slug, title_he, title_en, description_he, image_key, width, height from templates where slug = ? and status = 'published'",
-  )
-    .bind(slug)
-    .first<Row>();
+  // From the catalog snapshot, so search engines crawling every template page don't read D1.
+  const { templates, merged } = await getCatalog(c);
+  const t = templates.find((r) => r.slug === slug);
   if (!t) {
     // A template that was merged into another one: send its old link there.
-    const to = await mergedTarget(c.env, { slug });
+    const into = merged.find((m) => m[1] === slug)?.[2];
+    const to = into !== undefined ? templates.find((r) => r.id === into) : undefined;
     if (to) return c.redirect(`/t/${encodeURIComponent(to.slug)}`, 301);
     return new Response(shell.body, { status: 404, headers: shell.headers });
   }
 
-  const name = t.title_he || t.title_en || t.slug;
+  const name = t.he || t.en || t.slug;
   const title = `${name} · מחולל הממים של הפלאפל`;
-  const desc = t.description_he || `צרו מם מהתבנית "${name}" בעברית, בחינם, ישר מהטלפון.`;
-  const image = mediaUrl(c, t.image_key);
+  const desc = t.desc || `צרו מם מהתבנית "${name}" בעברית, בחינם, ישר מהטלפון.`;
+  const image = mediaUrl(c, t.key);
   const canonical = new URL(`/t/${encodeURIComponent(t.slug)}`, c.req.url).toString();
   const tags = [
     `<meta name="description" content="${esc(desc)}">`,
@@ -41,8 +39,8 @@ export async function templateMetaPage(c: Context<App>) {
     `<meta property="og:description" content="${esc(desc)}">`,
     `<meta property="og:url" content="${esc(canonical)}">`,
     `<meta property="og:image" content="${esc(image)}">`,
-    `<meta property="og:image:width" content="${t.width}">`,
-    `<meta property="og:image:height" content="${t.height}">`,
+    `<meta property="og:image:width" content="${t.w}">`,
+    `<meta property="og:image:height" content="${t.h}">`,
     `<meta name="twitter:card" content="summary_large_image">`,
   ].join("");
 
@@ -70,9 +68,11 @@ const xmlEsc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").rep
 
 /** Every published template page, so search engines can find /t/<slug>. ~2,300 rows, well under the 50,000 URL limit. */
 export async function sitemap(c: Context<App>) {
-  const { results } = await c.env.DB.prepare(
-    "select slug, updated_at from templates where status = 'published' order by published_at desc, id desc",
-  ).all<{ slug: string; updated_at: number }>();
+  const results = await snapshot(c, "sitemap", 86400, async () =>
+    (await c.env.DB.prepare(
+      "select slug, updated_at from templates where status = 'published' order by published_at desc, id desc",
+    ).all<{ slug: string; updated_at: number }>()).results,
+  );
   const origin = new URL(c.req.url).origin;
   const day = (sec: number) => new Date(sec * 1000).toISOString().slice(0, 10);
   const urls = [

@@ -3,6 +3,7 @@ import { Hono, type Context } from "hono";
 import type { App } from "./index";
 import { mediaBase } from "./index";
 import { requireAdmin } from "./access";
+import { invalidateSnapshots } from "./snapshot";
 import { forgetMerge, getMerges, mergeRoutes } from "./merges";
 import { audit, cleanUrl, findDuplicates, imageFrom, int, PUBLIC_CACHE, str, thumbKey, uniqueSlug } from "./lib";
 
@@ -12,6 +13,8 @@ adminRoutes.use("*", requireAdmin);
 adminRoutes.use("*", async (c, next) => {
   await next();
   c.header("Cache-Control", "private, no-store");
+  // Any successful change may touch the public catalog, stickers or fonts: rebuild their cached copies.
+  if (c.req.method !== "GET" && c.res.ok) c.executionCtx.waitUntil(invalidateSnapshots(c.env, c.req.url));
 });
 
 const version = () => Date.now().toString(36);

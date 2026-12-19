@@ -1,4 +1,4 @@
-import { Hono } from "hono";
+import { Hono, type Context } from "hono";
 import { drizzle } from "drizzle-orm/d1";
 import { and, eq } from "drizzle-orm";
 import * as schema from "../db/schema";
@@ -8,7 +8,8 @@ import { fetchImage } from "./fetch-image";
 import { submitRoutes } from "./submit";
 import { adminRoutes } from "./admin";
 import { shareRoutes, sharedMemePage } from "./share";
-import { getMerges, mergedTarget } from "./merges";
+import { getMerges } from "./merges";
+import { snapshot } from "./snapshot";
 
 export type Env = {
   DB: D1Database;
@@ -37,62 +38,76 @@ export const mediaBase = (env: Env, url: string) =>
 const api = new Hono<App>();
 
 api.get("/health", async (c) => {
-  const row = await c.env.DB.prepare("select count(*) as n from templates").first<{ n: number }>();
-  return c.json({ ok: true, templates: row?.n ?? 0 });
+  const { templates } = await getCatalog(c);
+  return c.json({ ok: true, templates: templates.length });
 });
 
-// Published catalog: one cached JSON file the browser searches locally.
+export type CatalogRow = {
+  id: number; slug: string; he: string | null; en: string | null; desc: string | null; info: string | null; origin: string;
+  featured: number; key: string; w: number; h: number; opens: number | null; aliases: string | null;
+};
+
+/** Published templates (most opened first) and merges. From the snapshot, rebuilt from D1 at most once an hour or after an admin change. */
+export const getCatalog = (c: Context<App>) =>
+  snapshot(c, "catalog", 3600, async () => {
+    const { results } = await c.env.DB.prepare(
+      `select t.id, t.slug, t.title_he as he, t.title_en as en, t.description_he as desc, t.info_url as info, t.origin,
+              t.is_featured = 1 as featured, t.image_key as key, t.width as w, t.height as h, s.opens_total as opens,
+              (select group_concat(alias, ' ') from template_aliases a where a.template_id = t.id) as aliases
+       from templates t left join template_stats s on s.template_id = t.id
+       where t.status = 'published'
+       order by s.opens_total desc`,
+    ).all<CatalogRow>();
+    // Templates merged into another one: [old id, old slug, id of the one that stays], so favourites and old links still work.
+    const merged = (await getMerges(c.env)).map((m) => [m.from, m.slug, m.into] as [number, string, number]);
+    return { templates: results, merged };
+  });
+
+// Published catalog: one JSON file the browser searches locally.
 api.get("/catalog", async (c) => {
-  const { results } = await c.env.DB.prepare(
-    `select t.id, t.slug, t.title_he as he, t.title_en as en, t.description_he as desc, t.info_url as info, t.origin,
-            t.is_featured = 1 as featured, t.image_key as key, t.width as w, t.height as h, s.opens_total as opens,
-            (select group_concat(alias, ' ') from template_aliases a where a.template_id = t.id) as aliases
-     from templates t left join template_stats s on s.template_id = t.id
-     where t.status = 'published'
-     order by s.opens_total desc`,
-  ).all();
-  // Templates merged into another one: [old id, old slug, id of the one that stays], so favourites and old links still work.
-  const merged = (await getMerges(c.env)).map((m) => [m.from, m.slug, m.into]);
-  c.header("Cache-Control", "public, max-age=60, s-maxage=600");
-  return c.json({ mediaBase: mediaBase(c.env, c.req.url), templates: results, merged });
+  const { templates, merged } = await getCatalog(c);
+  c.header("Cache-Control", "public, max-age=60");
+  return c.json({ mediaBase: mediaBase(c.env, c.req.url), templates, merged });
 });
 
 api.get("/stickers", async (c) => {
-  const db = drizzle(c.env.DB, { schema });
-  const rows = await db
-    .select({
-      id: schema.stickers.id,
-      name: schema.stickers.nameHe,
-      category: schema.stickers.category,
-      key: schema.stickers.imageKey,
-      w: schema.stickers.width,
-      h: schema.stickers.height,
-    })
-    .from(schema.stickers)
-    .where(and(eq(schema.stickers.status, "published")))
-    .orderBy(schema.stickers.sortOrder);
-  c.header("Cache-Control", "public, max-age=60, s-maxage=600");
+  const rows = await snapshot(c, "stickers", 86400, () =>
+    drizzle(c.env.DB, { schema })
+      .select({
+        id: schema.stickers.id,
+        name: schema.stickers.nameHe,
+        category: schema.stickers.category,
+        key: schema.stickers.imageKey,
+        w: schema.stickers.width,
+        h: schema.stickers.height,
+      })
+      .from(schema.stickers)
+      .where(and(eq(schema.stickers.status, "published")))
+      .orderBy(schema.stickers.sortOrder),
+  );
+  c.header("Cache-Control", "public, max-age=60");
   return c.json({ mediaBase: mediaBase(c.env, c.req.url), stickers: rows });
 });
 
 // Pinned and licensed fonts for the editor's font picker. File keys are never sent.
 api.get("/fonts", async (c) => {
-  const db = drizzle(c.env.DB, { schema });
-  const rows = await db
-    .select({
-      source: schema.fonts.source,
-      family: schema.fonts.family,
-      label: schema.fonts.labelHe,
-      weights: schema.fonts.weights,
-      isDefault: schema.fonts.isDefault,
-      isPinned: schema.fonts.isPinned,
-      credit: schema.fonts.creditName,
-      creditUrl: schema.fonts.creditUrl,
-    })
-    .from(schema.fonts)
-    .where(eq(schema.fonts.isActive, true))
-    .orderBy(schema.fonts.sortOrder);
-  c.header("Cache-Control", "public, max-age=60, s-maxage=600");
+  const rows = await snapshot(c, "fonts", 86400, () =>
+    drizzle(c.env.DB, { schema })
+      .select({
+        source: schema.fonts.source,
+        family: schema.fonts.family,
+        label: schema.fonts.labelHe,
+        weights: schema.fonts.weights,
+        isDefault: schema.fonts.isDefault,
+        isPinned: schema.fonts.isPinned,
+        credit: schema.fonts.creditName,
+        creditUrl: schema.fonts.creditUrl,
+      })
+      .from(schema.fonts)
+      .where(eq(schema.fonts.isActive, true))
+      .orderBy(schema.fonts.sortOrder),
+  );
+  c.header("Cache-Control", "public, max-age=60");
   return c.json({ fonts: rows });
 });
 
@@ -108,9 +123,10 @@ api.post("/track", async (c) => {
   if (!Number.isInteger(id) || id <= 0 || !col) return c.json({ error: "bad_request" }, 400);
   const day = new Date().toISOString().slice(0, 10);
   const total = `${col}_total`;
-  let live = await c.env.DB.prepare("select id from templates where id = ? and status = 'published'").bind(id).first<{ id: number }>();
-  // A merged template's events count for the template it was merged into.
-  live ??= await mergedTarget(c.env, { id });
+  // Checked against the catalog snapshot, not D1. A merged template's events count for the template it was merged into.
+  const { templates, merged } = await getCatalog(c);
+  const liveId = templates.some((t) => t.id === id) ? id : merged.find((m) => m[0] === id)?.[2];
+  const live = liveId !== undefined && templates.some((t) => t.id === liveId) ? { id: liveId } : null;
   if (!live) return c.body(null, 204);
   await c.env.DB.batch([
     c.env.DB.prepare(
